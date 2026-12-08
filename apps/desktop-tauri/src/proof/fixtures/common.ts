@@ -78,6 +78,8 @@ export function providerSnapshot(
     error: null,
     errorState: "ready",
     pace: null,
+    secondaryPace: null,
+    tertiaryPace: null,
     accountOrganization: null,
     trayStatusLabel: null,
     fetchDurationMs: 420,
