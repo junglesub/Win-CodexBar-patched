@@ -419,17 +419,7 @@ impl Provider for ClaudeProvider {
                 .map(auto_precision::finish_auto_result),
             SourceMode::OAuth => self.fetch_via_oauth(ctx).await,
             SourceMode::Web => self.fetch_via_web(ctx).await,
-            SourceMode::Cli => match self.fetch_via_cli(ctx, started).await {
-                Ok(result) => Ok(result),
-                Err(cli_error) if should_fallback_from_claude_cli_error(&cli_error) => {
-                    tracing::debug!(
-                        error = %cli_error,
-                        "Claude CLI usage probe failed with a fallback-safe error; trying OAuth"
-                    );
-                    oauth_fallback_result(cli_error, self.fetch_via_oauth(ctx).await)
-                }
-                Err(error) => Err(error),
-            },
+            SourceMode::Cli => self.fetch_via_cli(ctx, started).await,
         }
     }
 
@@ -673,6 +663,14 @@ impl ClaudeProvider {
             ));
         }
 
+        if cli_text::is_workspace_trust_prompt(&clean_lower) {
+            return Err(ProviderError::Other(
+                "Claude Code is waiting for workspace trust. Open Claude Code in CodexBar's \
+                 claude-usage-probe folder, review the trust prompt, then retry."
+                    .to_string(),
+            ));
+        }
+
         if is_non_interactive_slash_command_response(&clean_lower) {
             return Err(ProviderError::Other(
                 "Claude CLI treated /usage as a normal prompt instead of opening the interactive usage screen. Use Auto, OAuth, or Web mode for Claude usage.".to_string(),
@@ -881,37 +879,6 @@ fn browser_sign_in_hint() -> String {
     format!(
         "The OAuth usage endpoint is rate limited and no claude.ai browser session was found. Sign in at {CLAUDE_BROWSER_SIGN_IN_URL} in your browser, then refresh."
     )
-}
-
-fn should_fallback_from_claude_cli_error(error: &ProviderError) -> bool {
-    match error {
-        ProviderError::Parse(message) => {
-            matches!(
-                message.as_str(),
-                "Claude CLI did not return usage data" | "Empty output from Claude CLI"
-            )
-        }
-        ProviderError::Other(message) => {
-            message.contains("returned local activity stats")
-                || message.contains("treated /usage as a normal prompt")
-        }
-        _ => false,
-    }
-}
-
-/// Upstream #4332 (issue #4083): the CLI source keeps its own error when the
-/// OAuth fallback fails too; the OAuth error only goes to the debug log.
-fn oauth_fallback_result(
-    cli_error: ProviderError,
-    fallback: Result<ProviderFetchResult, ProviderError>,
-) -> Result<ProviderFetchResult, ProviderError> {
-    fallback.map_err(|oauth_error| {
-        tracing::debug!(
-            error = %oauth_error,
-            "Claude OAuth fallback failed; keeping the CLI error"
-        );
-        cli_error
-    })
 }
 
 #[cfg(test)]

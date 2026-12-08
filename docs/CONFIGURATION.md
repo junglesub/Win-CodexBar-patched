@@ -449,6 +449,20 @@ These controls switch the **Claude Code CLI** only, not Claude Desktop or a brow
 - The list doesn't open ambient credential or identity files.
 - Choosing the account that is already active does nothing.
 
+In **Settings → Providers → Claude → Connection → Usage Source**, select
+**CLI** to use the signed-in Claude Code CLI. The selection takes effect on
+the next usage refresh and reports errors from `/usage` directly. To
+distinguish CLI discovery from a failed probe, check `claude --version` and
+run `& "$env:LOCALAPPDATA\Programs\CodexBar\codexbar-cli.exe" usage -p claude --source cli --verbose`
+from the same PowerShell session (Setup installs the CLI there and does not add
+it to `PATH`).
+
+If the probe still sees Claude Code's **Quick safety check** after its trust
+preflight, it reports that workspace trust is required. Open Claude Code from
+`%LOCALAPPDATA%\CodexBar\claude-usage-probe`, verify the folder is the local
+CodexBar probe directory, and approve it only if you trust it. Run `/usage` in
+that session to verify that the plan limits appear, then exit and refresh CodexBar.
+
 ## Grok accounts
 
 Open **Settings > Providers > Grok > Grok accounts**.
