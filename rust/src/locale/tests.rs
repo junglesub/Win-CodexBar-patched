@@ -573,6 +573,33 @@ fn placeables(value: &str) -> Vec<&str> {
         .collect()
 }
 
+#[test]
+fn test_about_copyright_before_names_the_fork_and_the_windows_port() {
+    assert_eq!(
+        get_text(Language::English, LocaleKey::AboutCopyrightBefore),
+        "junglesub/Win-CodexBar-patched. Windows port by NessZerra. Based on"
+    );
+    assert_eq!(
+        get_text(Language::Korean, LocaleKey::AboutCopyrightBefore),
+        "junglesub/Win-CodexBar-patched. Windows 포트: NessZerra. 원작:"
+    );
+    assert_eq!(
+        get_text(Language::Japanese, LocaleKey::AboutCopyrightBefore),
+        "junglesub/Win-CodexBar-patched。Windows 版：NessZerra。元プロジェクト："
+    );
+    assert_eq!(
+        get_text(Language::Russian, LocaleKey::AboutCopyrightAfter),
+        "от steipete. Лицензия MIT."
+    );
+    assert_eq!(
+        get_text(
+            Language::ChineseTraditional,
+            LocaleKey::AboutCopyrightBefore
+        ),
+        "junglesub/Win-CodexBar-patched。Windows 移植：NessZerra。基於"
+    );
+}
+
 fn resource_key_names(resource: &str) -> HashSet<&str> {
     resource
         .lines()

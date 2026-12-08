@@ -12,6 +12,16 @@ const updateMocks = vi.hoisted(() => ({
   apply: vi.fn(),
   dismiss: vi.fn(),
   openRelease: vi.fn(),
+  updateState: {
+    status: "idle",
+    version: null as string | null,
+    error: null as string | null,
+    progress: null as number | null,
+    releaseUrl: null as string | null,
+    canDownload: false,
+    canApply: false,
+    lastCheckedAt: null as number | null,
+  },
 }));
 
 vi.mock("../../../lib/tauri", () => tauriMocks);
@@ -44,17 +54,12 @@ vi.mock("../../../hooks/useLocale", () => ({
 }));
 vi.mock("../../../hooks/useUpdateState", () => ({
   useUpdateState: () => ({
-    updateState: {
-      status: "idle",
-      version: null,
-      error: null,
-      progress: null,
-      releaseUrl: null,
-      canDownload: false,
-      canApply: false,
-      lastCheckedAtMs: null,
-    },
-    ...updateMocks,
+    updateState: updateMocks.updateState,
+    checkNow: updateMocks.checkNow,
+    download: updateMocks.download,
+    apply: updateMocks.apply,
+    dismiss: updateMocks.dismiss,
+    openRelease: updateMocks.openRelease,
   }),
 }));
 
@@ -68,6 +73,10 @@ const settings: SettingsSnapshot = makeSettings({
   menuBarShowsPercent: true,
   menuBarIconStyle: "percent",
   showAsUsed: false,
+  floatBarBatteryStyle: false,
+  floatBarBatterySlots: [],
+  floatBarShowRemaining: false,
+  floatBarUseProviderOrder: false,
   showAllTokenAccountsInMenu: true,
   menuBarDisplayMode: "compact",
   globalShortcut: "",
@@ -78,6 +87,16 @@ const settings: SettingsSnapshot = makeSettings({
 describe("AboutTab", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    updateMocks.updateState = {
+      status: "idle",
+      version: null,
+      error: null,
+      progress: null,
+      releaseUrl: null,
+      canDownload: false,
+      canApply: false,
+      lastCheckedAt: null,
+    };
     tauriMocks.getAppInfo.mockResolvedValue({
       name: "CodexBar",
       version: "0.30.3",
@@ -98,11 +117,11 @@ describe("AboutTab", () => {
 
     expect(tauriMocks.openExternalUrl).toHaveBeenNthCalledWith(
       1,
-      "https://github.com/nesszer/Win-CodexBar",
+      "https://github.com/junglesub/Win-CodexBar-patched",
     );
     expect(tauriMocks.openExternalUrl).toHaveBeenNthCalledWith(
       2,
-      "https://codexbar.app",
+      "https://junglesub.github.io/Win-CodexBar-patched/",
     );
     expect(tauriMocks.openExternalUrl).toHaveBeenNthCalledWith(
       3,
@@ -110,8 +129,86 @@ describe("AboutTab", () => {
     );
     expect(tauriMocks.openExternalUrl).toHaveBeenNthCalledWith(
       4,
-      "https://github.com/nesszer/Win-CodexBar/issues/new?labels=bug&template=bug_report.yml",
+      "https://github.com/junglesub/Win-CodexBar-patched/issues/new?labels=bug",
     );
+  });
+
+  it("retains the inline original-project credit link", async () => {
+    render(<AboutTab settings={settings} set={vi.fn()} saving={false} />);
+
+    // Wait for the app info to load so the About section (not the loading
+    // placeholder) is rendered.
+    await screen.findByRole("button", { name: "AboutLinkGitHub" });
+
+    // The copyright line renders the brand name as a link to the original
+    // macOS project.
+    const inlineLink = screen.getByRole("button", { name: "AppName" });
+    fireEvent.click(inlineLink);
+
+    expect(tauriMocks.openExternalUrl).toHaveBeenCalledWith(
+      "https://github.com/steipete/CodexBar",
+    );
+  });
+
+  it("renders updater controls and triggers update check", async () => {
+    const set = vi.fn();
+    render(<AboutTab settings={settings} set={set} saving={false} />);
+
+    await screen.findByRole("button", { name: "AboutLinkGitHub" });
+
+    const checkBtn = screen.getByRole("button", { name: "AboutCheckForUpdates" });
+    expect(checkBtn).toBeInTheDocument();
+    fireEvent.click(checkBtn);
+    expect(updateMocks.checkNow).toHaveBeenCalled();
+
+    const toggle = screen.getByRole("checkbox", { name: "AutoDownloadUpdates" });
+    expect(toggle).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(set).toHaveBeenCalledWith({ autoDownloadUpdates: true });
+  });
+
+  it("renders update available state and download action", async () => {
+    updateMocks.updateState = {
+      status: "available",
+      version: "v0.70.0+patched.2",
+      error: null,
+      progress: null,
+      releaseUrl: "https://github.com/junglesub/Win-CodexBar-patched/releases/tag/v0.70.0+patched.2",
+      canDownload: true,
+      canApply: false,
+      lastCheckedAt: null,
+    };
+
+    render(<AboutTab settings={settings} set={vi.fn()} saving={false} />);
+
+    await screen.findByRole("button", { name: "AboutLinkGitHub" });
+
+    expect(screen.getByText("UpdateAvailableMessage")).toBeInTheDocument();
+    const downloadBtn = screen.getByRole("button", { name: "BannerDownloadButton" });
+    fireEvent.click(downloadBtn);
+    expect(updateMocks.download).toHaveBeenCalled();
+  });
+
+  it("renders update ready state and apply action", async () => {
+    updateMocks.updateState = {
+      status: "ready",
+      version: "v0.70.0+patched.2",
+      error: null,
+      progress: null,
+      releaseUrl: "https://github.com/junglesub/Win-CodexBar-patched/releases/tag/v0.70.0+patched.2",
+      canDownload: false,
+      canApply: true,
+      lastCheckedAt: null,
+    };
+
+    render(<AboutTab settings={settings} set={vi.fn()} saving={false} />);
+
+    await screen.findByRole("button", { name: "AboutLinkGitHub" });
+
+    expect(screen.getByText("UpdateReady")).toBeInTheDocument();
+    const applyBtn = screen.getByRole("button", { name: "BannerInstallRestart" });
+    fireEvent.click(applyBtn);
+    expect(updateMocks.apply).toHaveBeenCalled();
   });
 
   it("shows a link error if the OS browser launch fails", async () => {
@@ -247,7 +344,8 @@ describe("AboutTab Mac grouped layout", () => {
     expect(screen.getByRole("checkbox", { name: "AutoDownloadUpdates" })).toHaveClass(
       "toggle--switch",
     );
-    expect(screen.getByRole("combobox", { name: "UpdateChannelChoice" })).toHaveValue("stable");
+    // Fork: one release line (the latest release), so no stable/beta split.
+    expect(screen.queryByRole("combobox", { name: "UpdateChannelChoice" })).toBeNull();
     expect(screen.getByRole("button", { name: "AboutCheckForUpdates" })).toBeEnabled();
   });
 });
