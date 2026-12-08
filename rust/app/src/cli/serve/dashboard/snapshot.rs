@@ -554,9 +554,18 @@ fn make_pace(usage: &UsageSnapshot, weekly_work_days: Option<u8>) -> Option<Prov
             .as_ref()
             .and_then(|window| UsagePace::weekly(window, None, 10080, weekly_work_days))
             .map(|pace| pace_payload(&pace)),
-        tertiary: None,
+        tertiary: usage
+            .tertiary
+            .as_ref()
+            .and_then(|window| {
+                let window_minutes = window
+                    .window_minutes
+                    .unwrap_or(crate::core::MONTHLY_WINDOW_MINUTES);
+                UsagePace::weekly(window, None, window_minutes, weekly_work_days)
+            })
+            .map(|pace| pace_payload(&pace)),
     };
-    (payload.secondary.is_some()).then_some(payload)
+    (payload.secondary.is_some() || payload.tertiary.is_some()).then_some(payload)
 }
 
 /// Upstream `PacePayload` mapping: rounded percents, camelCase stage names.
