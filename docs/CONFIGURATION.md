@@ -243,7 +243,7 @@ With **Local sessions only** on, the desktop app's agent sessions never run `tai
 
 Tailscale discovery runs only a standalone `tailscale.exe` found on `PATH`. The GUI client `tailscale-ipn.exe`, `.cmd`/`.bat` launchers, and symlinks are never executed. If no standalone CLI is found, Tailscale discovery is skipped without an error row.
 
-The float bar section is on this pane too. Every control except the first is disabled while the float bar is off.
+The float bar section is on this pane too. Personal Float Bar pills keep the 5-hour, weekly, and monthly slots, with a labeled fallback when no slot matches. Every control except the first is disabled while the float bar is off.
 
 | Key | Values | Default |
 | --- | --- | --- |
@@ -254,8 +254,9 @@ The float bar section is on this pane too. Every control except the first is dis
 | `float_bar_scale` | 75 to 200 | 100 |
 | `float_bar_show_cost` | on, off | off |
 | `float_bar_show_reset_inline` | on, off | off |
-| `float_bar_show_weekly` (Show Session and Weekly) | on, off | off |
 | `float_bar_use_provider_order` (Keep Provider Order) | on, off | off |
+| `float_bar_background_color` | `#RRGGBB` | `#FFFFFF` |
+| `float_bar_background_opacity` | 0 to 100 | 8 |
 | `float_bar_dark_text` (Invert Colors) | on, off | off |
 | `float_bar_click_through` | on, off | off |
 
@@ -362,7 +363,7 @@ These keys are exported (`ALLOWED_PREFERENCES` in `rust/src/settings/preferences
 | Display | `show_pace`, `show_as_used`, `reset_time_relative`, `show_reset_when_exhausted`, `hide_personal_info`, `menu_bar_shows_highest_usage`, `menu_bar_shows_percent`, `menu_bar_icon_style`, `merged_overview_selected_providers`, `merged_overview_all_accounts`, `quota_warning_markers_visible`, `workday_tick_style`, `tray_icon_mode`, `switcher_shows_icons`, `providers_sorted_alphabetically`, `overview_layout`, `menu_bar_display_mode` |
 | Providers | `provider_order`, `enabled_providers`, `provider_metrics`, `provider_quota_warnings` |
 | Look | `theme`, `ui_language`, `ui_language_follows_system`, `window_scale_percent`, `tray_scale_percent`, `tray_panel_style`, `tray_panel_width` |
-| Float bar | `float_bar_opacity`, `float_bar_scale`, `float_bar_orientation`, `float_bar_style`, `float_bar_dark_text`, `float_bar_show_reset_inline`, `float_bar_show_cost`, `float_bar_show_weekly`, `float_bar_use_provider_order` |
+| Float bar | `float_bar_opacity`, `float_bar_scale`, `float_bar_orientation`, `float_bar_style`, `float_bar_dark_text`, `float_bar_show_reset_inline`, `float_bar_show_cost`, `float_bar_use_provider_order`, `float_bar_background_color`, `float_bar_background_opacity` |
 | Cost | `cost_reporting_period`, `cost_usage_enabled`, `spend_dashboard_period`, `spend_dashboard_hidden_source_ids`, `preferred_currency_code` |
 | Shortcuts | `switcher_shortcuts` |
 
@@ -504,6 +505,89 @@ When `ANTIGRAVITY_CLI_PATH` is set, the app uses only that path.
 Each `agy` process that Win-CodexBar starts (the version check, the usage report and the short-lived managed session) gets `AGY_CLI_DISABLE_AUTO_UPDATE=true`, even if your environment sets it to `false`. Passive refreshes then don't start agy's background updater. Your own `agy` sessions and agy's saved settings are not changed. agy ignores `1`, so the value must be lowercase `true`.
 
 Other providers keep their own override rules.
+
+## Floating Bar background (settings.json)
+
+The Floating Bar pill surfaces (provider pills, cost pills, and the empty
+state) are styled by two persisted keys independent of the whole-bar opacity:
+
+| Key | Default | Valid range | Notes |
+|-----|---------|-------------|-------|
+| `float_bar_background_color` | `#FFFFFF` | `#RRGGBB` (six hex digits, case-insensitive) | Applies to provider pills, cost pills, and the empty state in both Floating and Taskbar styles. Invalid values normalize to `#FFFFFF`; stored normalized as uppercase. |
+| `float_bar_background_opacity` | `8` | `0..=100` (integer percent) | Fills only the pill/empty surfaces — it never changes text or provider icon opacity. |
+
+`float_bar_opacity` remains the separate **whole-bar/window** opacity control
+(`30..=100`, default `80`) and affects the complete Floating Bar surface. The
+background opacity affects **only** the pill surfaces, so the two controls are
+independent and combine independently.
+
+Both background keys fall back to their defaults when absent from an existing
+`settings.json` (no migration step needed), and invalid persisted/IPC values
+are normalized/clamped server-side. Reset in Settings writes both defaults
+(`#FFFFFF`, `8`) in a single patch.
+
+## Floating Bar battery display
+
+With battery style enabled, `float_bar_battery_low_percent` switches eligible
+slots from a battery to a number when the unrounded remaining quota is at or
+below the configured percentage. The default (`-1`) disables this switch. The
+number is rounded and follows the used/remaining display setting.
+
+When `float_bar_battery_full_percent` is `true` (default `false`), any
+measured battery-styled slot (5h, weekly, monthly, or cadence-less fallback)
+for any provider switches from a battery cell to the same numeric display when
+the underlying quota is exactly `100%` remaining (`0%` used). Rounded-to-100%,
+unknown, stale/cached-as-current (`quotaRefreshFailed`), and placeholder
+(`isPlaceholder`) quotas stay as battery cells.
+
+The battery fill and the percentage text use the same warning colors. With the
+default usage thresholds (`70%` high, `90%` critical), amber starts at `30%`
+remaining and red starts at `10%` remaining, including both boundaries. With a
+battery cutoff of `10` and “Show remaining” enabled, exactly `10%` remaining
+shows a red `10%`.
+
+## Floating Bar exhausted display (settings.json)
+
+When `float_bar_hide_percent_when_exhausted` is `true` (default `false`), an
+exhausted Float Bar slot (`isExhausted` with a parseable future `resetsAt`)
+shows only the detailed two-unit remaining time instead of the percentage:
+
+| Before | After |
+|--------|-------|
+| `100% 4d` | `4d 12h` |
+| `100% 3h` | `3h 12m` |
+
+5h / weekly / monthly slots share the rule. Without a usable future reset the
+percentage is kept so the slot never goes blank. The tooltip still shows the
+percentage in the selected mode (`100% used`, or `0% remaining` with **Show
+remaining**) and localized reset text. Independent of
+`float_bar_show_reset_inline` (the existing single-unit `100% 4d` inline mode).
+
+When `float_bar_exhausted_clock_time` is also `true` (default `false`), the
+hidden time renders as a local absolute clock instead of the countdown:
+
+| Local day of reset | Display |
+|--------------------|---------|
+| same calendar day  | `HH:MM` (e.g. `17:30`) |
+| any other day      | `M/D HH:MM` (e.g. `9/22 21:00`) |
+
+Times are zero-padded 24-hour local clock values. The toggle is disabled in
+Settings until `float_bar_hide_percent_when_exhausted` is on.
+
+When `float_bar_exhausted_weekday_time` is also `true` (default `false`), a
+reset that falls within the coming week (tomorrow..=+6 local calendar days)
+renders its weekday abbreviation instead of the date:
+
+| Reset date | Display |
+|------------|---------|
+| today          | `HH:MM` (unchanged) |
+| within 7 days  | `Mon 21:00`, `Tue 21:00`, … |
+| +7 days or more | `M/D HH:MM` (unchanged) |
+
+The window is capped so each weekday appears at most once — a reset exactly
+one week out (same weekday) or later keeps the `M/D` date. This option has no
+effect unless `float_bar_exhausted_clock_time` is on.
+
 
 ## Source mode
 

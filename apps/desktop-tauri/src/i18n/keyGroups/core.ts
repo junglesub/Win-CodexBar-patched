@@ -1136,6 +1136,7 @@ export const CORE_LOCALE_KEYS = [
   "FloatBarRemainingSuffix",
   "FloatBarShowCost",
   "FloatBarShowCostDescription",
+  "FloatBarThirtyDayShort",
   "BannerCheckingForUpdates",
   "BannerUpdateAvailablePrefix",
   "BannerDownloadButton",

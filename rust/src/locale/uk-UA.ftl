@@ -2078,3 +2078,36 @@ UsageSourceVeniceWebDesc = Використовує API-ключ Venice або �
 UsageSourceVeniceCreditsDesc = Читає кредити підписки Venice з вибраного сеансу браузера або вручну вказаного заголовка cookie.
 UsageSourceCommandCodeManualDesc = Використовує активний збережений сеанс лише тоді, коли джерелом cookie є Manual; інакше використовує налаштований API-ключ Command Code або cookie браузера.
 UsageSourceCommandCodeApiDesc = Використовує лише налаштований API-ключ Command Code; cookie браузера ніколи не читаються.
+
+FloatBarThirtyDayShort = 30d
+
+FloatBarHidePercentWhenExhausted = Ховати відсоток після вичерпання
+FloatBarHidePercentWhenExhaustedHelper = Коли квоту вичерпано, показувати лише залишок часу замість 100%.
+FloatBarExhaustedClockTime = Показувати скидання як час
+FloatBarExhaustedClockTimeHelper = Показувати скидання як М/Д ГГ:ХХ (ГГ:ХХ того ж дня) замість зворотного відліку.
+FloatBarExhaustedWeekdayTime = Показувати день тижня замість дати
+FloatBarExhaustedWeekdayTimeHelper = Показувати пн, вт, ср замість дати, якщо скидання припадає на наступний тиждень.
+
+DetailPaceElapsed = { "{}" } минуло
+DetailPaceResetRemaining = { "{}" } до скидання
+DetailPaceRestToTrack = { "{}" } відпочинку, щоб повернутися в графік
+FloatBarAgyRunNeeded = Запустіть agy
+FloatBarBatteryStyleLabel = Стиль батареї
+FloatBarBatteryStyleHelper = Показувати використання у плаваючій панелі як комірки батареї замість відсотків.
+FloatBarBatterySlotsLabel = Комірки батареї
+FloatBarBatterySlotsHelper = Виберіть, які слоти плаваючої панелі показувати як комірки батареї; можна вибрати кілька. За замовчуванням використовуються всі слоти.
+FloatBarBatterySlotMonthly = Місяць
+FloatBarBatterySlotFallback = Резерв
+FloatBarBatteryLowPercentLabel = Показувати відсоток, коли мало
+FloatBarBatteryLowPercentHelper = Коли залишок квоти дорівнює цьому відсотку або є нижчим, показувати число відсотків замість комірки батареї. -1 вимикає.
+FloatBarBatteryFullPercentLabel = Показувати відсоток, коли квота 100%
+FloatBarBatteryFullPercentHelper = Показувати число відсотків замість комірки батареї, коли залишок квоти слота становить рівно 100%.
+FloatBarPaceTextColorLabel = Колір тексту темпу
+FloatBarPaceTextColorHelper = Забарвлювати зворотний відлік скидання в плаваючій панелі кольором темпу (повільно/рівно/швидко/критично). Комірки батареї та відсотки зберігають колір порогу використання.
+FloatBarPaceTimeDeltaLabel = Часове відхилення темпу
+FloatBarPaceTimeDeltaHelper = Показувати відхилення темпу при наведенні на плаваючу панель як час попереду або позаду (напр., +24m) замість відсоткових пунктів.
+FloatBarShowRemainingLabel = Показувати залишок
+FloatBarShowRemainingHelper = Показувати використання в плаваючій панелі як залишок квоти замість використаної квоти.
+FloatBarBackgroundColor = Колір фону
+FloatBarBackgroundOpacity = Непрозорість фону
+FloatBarResetBackground = Скинути фон
