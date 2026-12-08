@@ -40,7 +40,7 @@
 
 param(
     [string]$Ref = "HEAD",
-    [string]$RepoUrl = "https://github.com/nesszer/Win-CodexBar.git",
+    [string]$RepoUrl = "https://github.com/junglesub/Win-CodexBar-patched.git",
     [string]$WorkRoot = "C:\code\Win-CodexBar-release",
     [switch]$RefreshInstallerDependencies,
     [switch]$WarmCacheOnly,
@@ -72,7 +72,12 @@ function Add-PathIfPresent {
         return
     }
     if (@($env:Path -split ';') -notcontains $Path) {
-        $env:Path = "$Path;$env:Path"
+        # Keep setup-node and pnpm/action-setup ahead of runner defaults.
+        if ($env:GITHUB_ACTIONS -eq 'true') {
+            $env:Path = "$env:Path;$Path"
+        } else {
+            $env:Path = "$Path;$env:Path"
+        }
     }
 }
 
@@ -301,6 +306,11 @@ try {
     $version = Get-AppVersion -CargoTomlPath (Join-Path $SourceDir "rust\app\Cargo.toml")
 
     $env:APP_VERSION = $version
+    $buildSha = if ($env:GITHUB_SHA) { $env:GITHUB_SHA.Trim() } else { $commit }
+    $env:CODEXBAR_BUILD_SHA = $buildSha
+    if (-not $env:BUILD_NUMBER) {
+        $env:BUILD_NUMBER = $buildSha.Substring(0, [Math]::Min(7, $buildSha.Length))
+    }
     $env:CARGO_TARGET_DIR = $DesktopCargoTargetDir
     # Link the C runtime statically into the desktop and CLI binaries so they
     # start without the Visual C++ Redistributable (#761). With an explicit

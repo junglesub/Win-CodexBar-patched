@@ -706,6 +706,7 @@ dependencies = [
  "futures",
  "iana-time-zone",
  "image",
+ "mockito",
  "portable-pty",
  "proptest",
  "regex-lite",
