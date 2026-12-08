@@ -71,12 +71,12 @@ fn validate_surface_target_rejects_retired_popout_mode() {
 #[test]
 fn external_url_validation_allows_only_http_urls() {
     assert_eq!(
-        validate_external_url(" https://github.com/Finesssee/Win-CodexBar ").unwrap(),
-        "https://github.com/Finesssee/Win-CodexBar"
+        validate_external_url(" https://github.com/junglesub/Win-CodexBar-patched ").unwrap(),
+        "https://github.com/junglesub/Win-CodexBar-patched"
     );
     assert_eq!(
-        validate_external_url("http://codexbar.app").unwrap(),
-        "http://codexbar.app"
+        validate_external_url("http://example.com").unwrap(),
+        "http://example.com"
     );
 
     for invalid in [

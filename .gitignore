@@ -72,6 +72,10 @@ nul
 !/docs/adr/
 /docs/adr/*
 !/docs/adr/*.md
+!/docs/personal/
+/docs/personal/*
+!/docs/personal/commits-after-main.md
+!/docs/personal/sync-history.md
 /scripts/*
 !/scripts/circleci-pinned-*.txt
 !/scripts/circleci-pinned-*.sha256

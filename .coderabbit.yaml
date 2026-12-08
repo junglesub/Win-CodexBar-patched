@@ -1,121 +1,70 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
-# CodeRabbit is the first-pass reviewer for every non-draft PR, including
-# fork PRs. OSS reviews are rate limited per author per repository (about 4
-# per rolling hour here), and every PR open and every push spends one, so
-# drafts are skipped and incremental reviews pause after 2 reviewed commits
-# (one push can hold both; comment `@coderabbitai review` for a deliberate final pass). CircleCI
-# pr-check runs the builds and tests. Fork PRs are checked
-# with main's -Slice ci steps in an isolated, credential-free Windows
-# environment (.github/CI.md). UI proof on a real
-# Windows build stays a human or agent responsibility (AGENTS.md).
+
 language: en-US
+
 reviews:
-  profile: assertive
-  # Approve once every comment is resolved and no error-mode check fails;
-  # request changes otherwise. Maintainers still merge.
-  request_changes_workflow: true
-  high_level_summary: true
+  profile: quiet
+
+  # Keep the PR clean: disable non-essential walkthrough content.
+  high_level_summary: false
+  review_status: false
+  review_details: false
+
+  changed_files_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  assess_linked_issues: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+
+  in_progress_fortune: false
+  poem: false
+  enable_prompt_for_ai_agents: false
+
+  request_changes_workflow: false
+
   auto_review:
     enabled: true
-    drafts: false
     auto_incremental_review: true
-    auto_pause_after_reviewed_commits: 2
-    ignore_title_keywords:
-      - "WIP"
+    auto_pause_after_reviewed_commits: 20
+    drafts: false
+
   path_instructions:
-    - path: "rust/src/providers/**"
-      instructions: >-
-        Provider-specific logic must stay inside its own provider module. Flag
-        fetch or parse changes that come without deterministic samples or
-        fixtures. Flag any provider that reads, shows, or stores identity,
-        plan, or email belonging to another provider.
-    - path: "rust/src/core/provider_factory.rs"
-      instructions: >-
-        This is the only provider factory. Flag any second factory or
-        provider construction added in the Tauri shell or the CLI.
-    - path: "apps/desktop-tauri/src/types/bridge.ts"
-      instructions: >-
-        These DTOs must match the Rust command payloads field for field
-        (names, optionality, enum strings). Check the matching structs under
-        apps/desktop-tauri/src-tauri/src/commands and flag any drift.
-    - path: "apps/desktop-tauri/src-tauri/src/surface_target.rs"
-      instructions: >-
-        The settings tab whitelist must stay exactly: general, providers,
-        notifications, menuBar, menu, usageSpend, advanced, hooks, about. It must
-        mirror the frontend SettingsTabId and TAB_META.
-    - path: "apps/desktop-tauri/src-tauri/src/floatbar/**"
-      instructions: >-
-        The float bar window builder must keep
-        .theme(Some(tauri::Theme::Dark)); an unpinned theme flips other
-        WebView2 windows under theme auto.
-    - path: ".github/workflows/**"
-      instructions: >-
-        Treat workflow changes as security-sensitive. Flag
-        pull_request_target jobs that check out or execute PR code, broad
-        permissions, secrets exposed to fork code, and any automatic trigger
-        added to the manual Blacksmith reserve workflow.
-  pre_merge_checks:
-    docstrings:
-      mode: "off"
-    title:
-      mode: warning
-      requirements: >-
-        Short imperative summary of the change, for example "Fix Claude CLI
-        parser" or "Improve cookie import errors".
-    description:
-      mode: warning
-    custom_checks:
-      - name: Provider data stays siloed
-        mode: error
-        instructions: >-
-          Fail if the change can show, log, persist, or send identity, plan,
-          account label, or email from one provider (or one account) in
-          another provider's or account's UI, payload, or storage, or if it
-          adds cross-provider branching (matching on specific ProviderId
-          values) in shared code outside rust/src/providers/<name>/ and
-          rust/src/core/provider_factory.rs. Adding a new ProviderId variant
-          to an existing arm of an exhaustive match, where the compiler
-          requires every variant and the arm adds no behaviour (for example
-          joining an existing `=> None` group), is not cross-provider
-          branching. Pass otherwise.
-      - name: Secrets handled safely
-        mode: error
-        instructions: >-
-          Fail if any token, cookie, API key, OAuth credential, or
-          authorization header can reach a log line (tracing macros,
-          println, console.*), an error message shown to the user, a test
-          snapshot, or a plain-text file. Secrets must go through the
-          existing redaction, secure_file, or keyring helpers. Fail if the
-          change deletes or overwrites credential files or keyring entries
-          that belong to another application (for example Claude Code or
-          Codex CLI logins) without an explicit user action. Pass otherwise.
-      - name: No unapproved dependencies
-        mode: error
-        instructions: >-
-          Fail if the change adds a dependency to any Cargo.toml or
-          package.json, adds an npm or yarn lockfile, or changes the pinned
-          pnpm packageManager version, unless the PR description says a
-          maintainer approved that addition. Version bumps of existing
-          dependencies only warn. Pass otherwise.
-      - name: UI changes include Windows proof
-        mode: warning
-        instructions: >-
-          If the change alters what a user sees (files under
-          apps/desktop-tauri/src outside *.test.* files, tray rendering in
-          rust/src/tray, the float bar, settings, or window chrome), the PR
-          description must include screenshots or a proof note from a fresh
-          Windows build. Fail if it does not. Pass for changes with no
-          visible effect.
-issue_enrichment:
-  # Add related code, likely fixes and complexity to new issues. Planning
-  # stays on demand: comment `@coderabbitai plan` on an issue.
-  auto_enrich:
-    enabled: true
-  planning:
-    auto_planning:
-      enabled: false
-knowledge_base:
-  code_guidelines:
-    enabled: true
-    filePatterns:
-      - "**/AGENTS.md"
+    - path: "**/*"
+      instructions: |
+        This repository is a long-lived fork.
+
+        The target branch "personal" contains intentional personal
+        modifications maintained on top of upstream/main.
+
+        For pull requests from "sync/upstream" to "personal",
+        focus only on actionable integration risks introduced by
+        upstream changes.
+
+        Look specifically for:
+        - upstream API changes that break personal modifications
+        - renamed or removed APIs still referenced by personal code
+        - behavioral changes that Git merge does not detect
+        - configuration schema changes
+        - personal behavior accidentally removed by upstream changes
+        - subtle semantic conflicts even when Git reports no conflict
+        - upstream changes that make existing personal patches redundant
+          or obsolete
+
+        Only report findings that are likely to require human attention.
+
+        Do not report:
+        - formatting or style preferences
+        - naming suggestions
+        - optional refactors
+        - documentation improvements
+        - speculative improvements
+        - generic best-practice advice
+        - cosmetic or low-impact issues
+
+        Be concise and direct.
+        Prefer review comments and explanations in English.
+
+        Do not recommend rebasing this branch.
