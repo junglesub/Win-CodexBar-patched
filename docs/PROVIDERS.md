@@ -1345,6 +1345,29 @@ The Antigravity quota summary picks one Gemini row for the primary and secondary
 - Every bucket stays visible as an extra window with its own usage and reset.
 - A group named like "Gemini" with no digit is shown as **Gemini** (for example **Gemini weekly**). A versioned Gemini group keeps its own name from the usage response, so a separate Gemini 4 Argon group is shown as **Gemini 4 Argon weekly**, alongside the ordinary **Gemini weekly** quota (upstream #4585).
 
+## Antigravity in this fork
+
+Auto and Local API / agy CLI read the local language server, the official agy
+CLI, or offline local history. Remote Google OAuth quota polling is disabled.
+
+CLI detection recognizes `agy` / `agy.exe` and `antigravity-cli` /
+`antigravity_cli` (with or without `.exe`) even when the executable path is
+double-quoted in the Windows command line (e.g. `"C:\...\agy\bin\agy.exe"`).
+
+When the language server is not running, the desktop Float Bar shows a compact
+localized "Start agy" overlay (`FloatBarAgyRunNeeded`) next to the Antigravity
+icon instead of the legacy `session_label` ("Claude") identity; the full
+not-running message stays on the pill's hover/accessibility detail. The
+provider's legacy `session_label: "Claude"` is intentional for the Claude
+model lane and must not be shown as the provider identity on error.
+
+Run `./scripts/antigravity-doctor.ps1` while Antigravity or `agy` is running
+to test process detection, local API discovery, quota summary, and fallback
+without printing CSRF values or raw responses. The script lists detected
+processes and probes candidate ports in parallel with Windows `curl.exe`. It
+does not run the structured `agy -p /usage` CLI fallback that the provider
+uses when `GetUserStatus` returns only Claude quota rows.
+
 ## Window lengths that match the Mac
 
 These providers set window lengths so their rows get the same pace as in the Mac app, and the tray tint can score them. Where the stored length differs from the Mac's, the row says so:

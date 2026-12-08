@@ -20,6 +20,10 @@ const DETAIL_ID: &str = "antigravity-live-unavailable";
 const DETAIL_TITLE: &str = "Live usage";
 const DETAIL_PREFIX: &str = "Live Antigravity usage is unavailable; showing offline data.";
 const GENERIC_HINT: &str = "check Diagnostics for per-source details";
+/// Fixed text of [`LiveFailure::incomplete_local_status`]; also the key the
+/// provider's last-good policy matches on.
+pub(super) const INCOMPLETE_LOCAL_STATUS_MESSAGE: &str =
+    "Antigravity local status omitted Gemini quotas and the agy CLI usage report failed";
 
 /// Sanitized category of a failed live probe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,7 +37,12 @@ pub(super) enum LiveFailureReason {
     /// The local language server refused or dropped the connection.
     CannotConnect,
     CliReport(CliPrintFailure),
+    /// The local `GetUserStatus` payload omitted Gemini quotas and the `agy`
+    /// CLI upgrade failed, so the only local data left is the 3P-only
+    /// placeholder that must not replace the last good snapshot.
+    IncompleteLocalStatus,
     /// The Google OAuth remote quota fallback failed.
+    #[cfg(test)]
     Remote(RemoteFailureKind),
     /// Parse, port-detection and other transport failures, plus any error
     /// that was not classified where it happened.
@@ -43,6 +52,7 @@ pub(super) enum LiveFailureReason {
 /// Sanitized category of a failed remote OAuth fetch. Only sign-in guidance is
 /// specific; API, parse and transport failures can carry response bodies, so
 /// they reduce to one fixed hint.
+#[cfg(test)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum RemoteFailureKind {
     NotLoggedIn,
@@ -62,6 +72,8 @@ impl LiveFailureReason {
             Self::HttpStatus(status) => format!("the usage request failed (HTTP {status})"),
             Self::CannotConnect => "Could not connect to the server.".to_string(),
             Self::CliReport(failure) => failure.description(),
+            Self::IncompleteLocalStatus => INCOMPLETE_LOCAL_STATUS_MESSAGE.to_string(),
+            #[cfg(test)]
             Self::Remote(kind) => match kind {
                 RemoteFailureKind::NotLoggedIn => super::remote::NOT_LOGGED_IN_MESSAGE.to_string(),
                 RemoteFailureKind::SessionExpired => {
@@ -145,7 +157,24 @@ impl LiveFailure {
         )
     }
 
+    /// The local status omitted Gemini quotas and the `agy` CLI upgrade failed.
+    /// The CLI error stays in the logs; the surfaced text is fixed.
+    pub(super) fn incomplete_local_status() -> Self {
+        Self::new(
+            ProviderError::Other(INCOMPLETE_LOCAL_STATUS_MESSAGE.into()),
+            LiveFailureReason::IncompleteLocalStatus,
+        )
+    }
+
+    /// Whether this failure is the incomplete local status: terminal for the
+    /// live chain, so the caller neither retries the CLI nor swaps in offline
+    /// history, and the shell keeps the last good snapshot once.
+    pub(super) fn is_incomplete_local_status(&self) -> bool {
+        self.reason == LiveFailureReason::IncompleteLocalStatus
+    }
+
     /// A classified remote OAuth failure.
+    #[cfg(test)]
     pub(super) fn remote(error: ProviderError, kind: RemoteFailureKind) -> Self {
         Self::new(error, LiveFailureReason::Remote(kind))
     }
