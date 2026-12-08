@@ -2,6 +2,216 @@ use super::*;
 use std::collections::HashSet;
 
 #[test]
+fn float_bar_agy_run_needed_locale_values() {
+    // The FloatBar overlay for the Antigravity-not-running state must stay
+    // short in every supported locale. ko-KR is the exact required string.
+    let cases = [
+        (Language::English, "Start agy"),
+        (Language::Korean, "agy 실행 필요"),
+        (Language::Chinese, "需启动 agy"),
+        (Language::ChineseTraditional, "需啟動 agy"),
+        (Language::Japanese, "agy の起動が必要"),
+        (Language::Spanish, "Inicia agy"),
+        (Language::Russian, "Запустите agy"),
+    ];
+    for (lang, expected) in cases {
+        assert_eq!(
+            get_text(lang, LocaleKey::FloatBarAgyRunNeeded),
+            expected,
+            "{lang:?}"
+        );
+    }
+}
+
+#[test]
+fn float_bar_show_remaining_locale_values() {
+    // The Float Bar "show remaining" option ships in every supported locale. A
+    // missing catalog entry falls back to en-US, so a non-English match means
+    // the key is absent from that locale file.
+    assert_eq!(
+        get_text(Language::English, LocaleKey::FloatBarShowRemainingLabel),
+        "Show remaining"
+    );
+    assert_eq!(
+        get_text(Language::English, LocaleKey::FloatBarShowRemainingHelper),
+        "Show Float Bar usage as remaining quota instead of used quota."
+    );
+
+    for lang in [
+        Language::Korean,
+        Language::Chinese,
+        Language::ChineseTraditional,
+        Language::Japanese,
+        Language::Spanish,
+        Language::Russian,
+        Language::Turkish,
+    ] {
+        assert_ne!(
+            get_text(lang, LocaleKey::FloatBarShowRemainingLabel),
+            "Show remaining",
+            "{lang:?} label untranslated"
+        );
+        assert_ne!(
+            get_text(lang, LocaleKey::FloatBarShowRemainingHelper),
+            "Show Float Bar usage as remaining quota instead of used quota.",
+            "{lang:?} helper untranslated"
+        );
+    }
+}
+
+#[test]
+fn float_bar_use_provider_order_locale_values() {
+    // The Float Bar "keep provider order" option ships in every supported
+    // locale. A missing catalog entry falls back to en-US, so a non-English
+    // match means the key is absent from that locale file.
+    assert_eq!(
+        get_text(Language::English, LocaleKey::FloatBarUseProviderOrder),
+        "Keep Provider Order"
+    );
+    assert_eq!(
+        get_text(Language::English, LocaleKey::FloatBarUseProviderOrderHelper),
+        "Shows providers in your provider order instead of sorting them by usage."
+    );
+
+    for lang in [
+        Language::Korean,
+        Language::Chinese,
+        Language::ChineseTraditional,
+        Language::Japanese,
+        Language::Spanish,
+        Language::Russian,
+        Language::Turkish,
+    ] {
+        assert_ne!(
+            get_text(lang, LocaleKey::FloatBarUseProviderOrder),
+            "Keep Provider Order",
+            "{lang:?} label untranslated"
+        );
+        assert_ne!(
+            get_text(lang, LocaleKey::FloatBarUseProviderOrderHelper),
+            "Shows providers in your provider order instead of sorting them by usage.",
+            "{lang:?} helper untranslated"
+        );
+    }
+}
+
+#[test]
+fn float_bar_battery_slots_locale_values() {
+    assert_eq!(
+        get_text(Language::English, LocaleKey::FloatBarBatterySlotsLabel),
+        "Battery slots"
+    );
+    assert_eq!(
+        get_text(Language::English, LocaleKey::FloatBarBatterySlotsHelper),
+        "Choose which Float Bar slots use battery cells; multiple slots can be selected. The default uses all slots."
+    );
+
+    for lang in [
+        Language::Korean,
+        Language::Chinese,
+        Language::ChineseTraditional,
+        Language::Japanese,
+        Language::Spanish,
+        Language::Russian,
+        Language::Turkish,
+    ] {
+        assert_ne!(
+            get_text(lang, LocaleKey::FloatBarBatterySlotsLabel),
+            "Battery slots",
+            "{lang:?} label untranslated"
+        );
+        assert_ne!(
+            get_text(lang, LocaleKey::FloatBarBatterySlotsHelper),
+            "Choose which Float Bar slots use battery cells; multiple slots can be selected. The default uses all slots.",
+            "{lang:?} helper untranslated"
+        );
+    }
+}
+
+#[test]
+fn test_locale_key_chinese() {
+    assert_eq!(get_text(Language::Chinese, LocaleKey::TabGeneral), "通用");
+    assert_eq!(get_text(Language::Chinese, LocaleKey::TabCookies), "Cookie");
+    assert_eq!(
+        get_text(Language::Chinese, LocaleKey::InterfaceLanguage),
+        "界面语言"
+    );
+    assert_eq!(
+        get_text(Language::Chinese, LocaleKey::StartAtLogin),
+        "开机启动"
+    );
+}
+
+#[test]
+fn test_locale_key_traditional_chinese() {
+    assert_eq!(
+        get_text(Language::ChineseTraditional, LocaleKey::TabGeneral),
+        "一般"
+    );
+    assert_eq!(
+        get_text(Language::ChineseTraditional, LocaleKey::InterfaceLanguage),
+        "介面語言"
+    );
+    assert_eq!(
+        get_text(Language::ChineseTraditional, LocaleKey::StartAtLogin),
+        "登入時啟動"
+    );
+}
+
+#[test]
+fn test_locale_key_japanese() {
+    assert_eq!(get_text(Language::Japanese, LocaleKey::TabGeneral), "一般");
+    assert_eq!(
+        get_text(Language::Japanese, LocaleKey::InterfaceLanguage),
+        "表示言語"
+    );
+    assert_eq!(
+        get_text(Language::Japanese, LocaleKey::StartAtLogin),
+        "ログイン時に起動"
+    );
+}
+
+#[test]
+fn test_japanese_menu_card_locale_values_are_translated() {
+    let cases = [
+        (LocaleKey::ActionCopyError, "エラーをコピー"),
+        (LocaleKey::DetailWindowPrimary, "プライマリ"),
+        (LocaleKey::DetailWindowSecondary, "セカンダリ"),
+        (LocaleKey::DetailWindowModelSpecific, "モデル別"),
+        (LocaleKey::DetailWindowTertiary, "第3枠"),
+        (LocaleKey::DetailWindowExhausted, "使い切りました"),
+        (LocaleKey::DetailPaceTitle, "ペース"),
+        (LocaleKey::DetailPaceOnTrack, "順調"),
+        (LocaleKey::DetailPaceAhead, "先行"),
+        (LocaleKey::DetailPaceBehind, "遅れ"),
+        (LocaleKey::DetailPaceRunsOutIn, "残り"),
+        (LocaleKey::DetailPaceWillLastToReset, "リセットまで持ちます"),
+        (LocaleKey::DetailCostTitle, "コスト"),
+        (LocaleKey::DetailCostUsed, "使用済み"),
+        (LocaleKey::DetailCostLimit, "上限"),
+        (LocaleKey::DetailCostRemaining, "残り"),
+        (LocaleKey::DetailCostBalance, "残高"),
+        (LocaleKey::AtlasCloudAvailableBalance, "利用可能残高"),
+        (LocaleKey::AtlasCloudBalance, "Atlas Cloud の残高"),
+        (LocaleKey::DetailCostResets, "リセット"),
+        (LocaleKey::DetailChartCost, "コスト（30日間）"),
+        (LocaleKey::DetailChartCredits, "使用クレジット（30日間）"),
+        (
+            LocaleKey::DetailChartUsageBreakdown,
+            "サービス別使用量（30日間）",
+        ),
+        (
+            LocaleKey::DetailChartEmpty,
+            "まだチャートデータはありません。",
+        ),
+    ];
+
+    for (key, expected) in cases {
+        assert_eq!(get_text(Language::Japanese, key), expected, "{key:?}");
+    }
+}
+
+#[test]
 fn test_japanese_tray_panel_locale_values_are_translated() {
     // CUA-verified English strings that must not appear in the Japanese tray panel.
     let cases = [

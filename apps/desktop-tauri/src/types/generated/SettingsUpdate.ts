@@ -57,7 +57,7 @@ providerHiddenUsageItemIds?: { [key in string]: Array<string> },
 /**
  * Map of provider CLI name → accent color `#RRGGBB`; `null` clears the override.
  */
-providerAccentColors?: { [key in string]: string | null }, floatBarEnabled?: boolean, floatBarOpacity?: number, floatBarScale?: number, floatBarOrientation?: string, floatBarStyle?: string, floatBarClickThrough?: boolean, floatBarProviderIds?: Array<string>, floatBarDarkText?: boolean, floatBarShowResetInline?: boolean, floatBarShowCost?: boolean, floatBarShowWeekly?: boolean, floatBarUseProviderOrder?: boolean, promoteTrayIcon?: boolean, claudeDailyRoutinesUsageVisible?: boolean, alibabaTokenPlanRegion?: string, 
+providerAccentColors?: { [key in string]: string | null }, floatBarEnabled?: boolean, floatBarOpacity?: number, floatBarBackgroundColor?: string, floatBarBackgroundOpacity?: number, floatBarScale?: number, floatBarOrientation?: string, floatBarStyle?: string, floatBarClickThrough?: boolean, floatBarProviderIds?: Array<string>, floatBarDarkText?: boolean, floatBarShowResetInline?: boolean, floatBarHidePercentWhenExhausted?: boolean, floatBarExhaustedClockTime?: boolean, floatBarExhaustedWeekdayTime?: boolean, floatBarShowCost?: boolean, floatBarShowWeekly?: boolean, floatBarBatteryStyle?: boolean, floatBarBatterySlots?: Array<string>, floatBarBatteryLowPercent?: number, floatBarBatteryFullPercent?: boolean, floatBarPaceTextColor?: boolean, floatBarPaceTimeDelta?: boolean, floatBarShowRemaining?: boolean, floatBarUseProviderOrder?: boolean, promoteTrayIcon?: boolean, claudeDailyRoutinesUsageVisible?: boolean, alibabaTokenPlanRegion?: string, 
 /**
  * Optional user-entered Copilot seat AI-credit allowance; `null` clears it.
  */

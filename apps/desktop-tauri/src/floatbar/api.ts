@@ -18,4 +18,3 @@ export function resizeFloatBar(width: number, height: number): Promise<void> {
 
 /** Window label used by the floatbar webview. */
 export const FLOATBAR_WINDOW_LABEL = "floatbar";
-
