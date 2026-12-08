@@ -14,6 +14,15 @@ export interface UsageSourcePolicy {
 }
 
 const POLICIES: Readonly<Record<string, UsageSourcePolicy>> = {
+  claude: {
+    options: [
+      { value: "auto", label: "Auto", labelKey: "ProviderSourceAutoShort", description: "Chooses a usage source based on the available credentials and Claude Code." },
+      { value: "cli", label: "CLI", labelKey: "ProviderSourceCliShort", description: "Reads subscription limits from the signed-in Claude Code CLI using /usage." },
+      { value: "oauth", label: "OAuth", labelKey: "ProviderSourceOauthShort", description: "Queries subscription usage with Claude OAuth credentials." },
+      { value: "web", label: "Web", labelKey: "ProviderSourceWebShort", description: "Reads subscription usage with the configured Claude web session." },
+    ],
+    hideCookieSourceValues: ["cli"],
+  },
   grok: {
     options: [
       { value: "auto", label: "Auto", description: "Tries the local Grok login first, then browser cookies." },
@@ -35,17 +44,12 @@ const POLICIES: Readonly<Record<string, UsageSourcePolicy>> = {
       {
         value: "auto",
         label: "Auto",
-        description: "Auto skips agy reports without account identity for selected or injected Google accounts. Try Local API / agy CLI to use the local app or agy's signed-in account, which may differ.",
+        description: "Uses the local Antigravity app or official agy CLI, falling back to offline local history. Remote Google OAuth polling is disabled in this build.",
       },
       {
         value: "cli",
         label: "Local API / agy CLI",
         description: "Uses the local Antigravity app or agy's signed-in account, which may differ from the selected Google account.",
-      },
-      {
-        value: "oauth",
-        label: "Google OAuth",
-        description: "Reads quota from the Google API with the Antigravity OAuth credentials saved in ~/.codexbar/antigravity/oauth_creds.json.",
       },
     ],
   },
