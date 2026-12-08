@@ -801,6 +801,37 @@ mod tests {
     }
 
     #[test]
+    fn account_pace_covers_the_monthly_lane() {
+        let mut usage = UsageSnapshot::new(RateWindow::new(10.0));
+        let mut monthly = RateWindow::new(60.0);
+        monthly.resets_at = Some(Utc::now() + chrono::Duration::days(12));
+        monthly.window_minutes = Some(crate::core::MONTHLY_WINDOW_MINUTES);
+        usage.tertiary = Some(monthly);
+        let mut input = input(
+            vec![provider_envelope(Ok(fetch_result(3.0, None, None)))],
+            DashboardIdentity::Redacted,
+        );
+        input.collection.claude_accounts = Some(ClaudeAccountsInput {
+            incomplete: false,
+            accounts: Ok(vec![AccountFetchEnvelope {
+                id: "u1".to_string(),
+                label: "Main".to_string(),
+                active: true,
+                fetch: Ok(ProviderFetchResult::new(usage, "oauth")),
+            }]),
+        });
+        let accounts =
+            serde_json::to_value(build_snapshot(&input)).unwrap()["providers"][0]["accounts"]
+                .as_array()
+                .unwrap()
+                .clone();
+        let pace = &accounts[0]["pace"];
+        assert!(pace["secondary"].is_null());
+        assert!(pace["tertiary"]["stage"].is_string());
+        assert!(pace["tertiary"]["expectedUsedPercent"].is_number());
+    }
+
+    #[test]
     fn cost_snapshot_from_fetch_does_not_leak_into_credits() {
         let mut result = fetch_result(1.0, None, None);
         result.cost = Some(CostSnapshot::new(500.5, "credits", "Monthly"));

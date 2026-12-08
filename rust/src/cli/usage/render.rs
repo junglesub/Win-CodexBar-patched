@@ -90,7 +90,7 @@ pub fn render_json_result(
 }
 
 /// The optional `pace` object shared by `usage --json` rows and `serve`
-/// `/usage` rows. `None` when neither lane yields a pace.
+/// `/usage` rows. `None` when no lane yields a pace.
 pub(in crate::cli) fn usage_pace_json(
     provider_id: ProviderId,
     usage: &UsageSnapshot,
@@ -121,11 +121,17 @@ pub(in crate::cli) fn usage_pace_json(
             })
         })
         .map(pace_json);
+    let tertiary_pace = usage
+        .tertiary
+        .as_ref()
+        .and_then(|w| tertiary_lane_pace(provider_id, w, pace_work_days))
+        .map(pace_json);
 
-    (primary_pace.is_some() || secondary_pace.is_some()).then(|| {
+    (primary_pace.is_some() || secondary_pace.is_some() || tertiary_pace.is_some()).then(|| {
         serde_json::json!({
             "primary": primary_pace,
             "secondary": secondary_pace,
+            "tertiary": tertiary_pace,
         })
     })
 }
@@ -183,6 +189,21 @@ fn lane_pace(
     fallback: impl FnOnce() -> Option<UsagePace>,
 ) -> Option<UsagePace> {
     lane_pace_at(provider, window, Utc::now(), pace_work_days, fallback)
+}
+
+/// Pace for the monthly (tertiary) lane. A window without a length is read as
+/// a 30-day window, the cadence the tertiary lane carries.
+fn tertiary_lane_pace(
+    provider: ProviderId,
+    window: &RateWindow,
+    pace_work_days: Option<u8>,
+) -> Option<UsagePace> {
+    lane_pace(provider, window, pace_work_days, || {
+        let window_minutes = window
+            .window_minutes
+            .unwrap_or(crate::core::MONTHLY_WINDOW_MINUTES);
+        UsagePace::weekly(window, None, window_minutes, pace_work_days)
+    })
 }
 
 /// Upstream `CLIRenderer.paceMinimumExpectedPercent`: reset-window pace is
@@ -320,11 +341,7 @@ fn append_usage_window_lines(
             .and_then(|minutes| UsagePace::weekly(&usage.primary, None, minutes, pace_work_days))
     });
     if let Some(pace) = primary_pace {
-        lines.push(format!(
-            "  Pace:    {} {}",
-            pace.stage.emoji(),
-            pace.format_status()
-        ));
+        append_pace_line(lines, &pace);
     }
     append_secondary_window_line(
         lines,
@@ -347,6 +364,9 @@ fn append_usage_window_lines(
             _ => "Tertiary",
         };
         append_window_line(lines, label, tertiary, use_color);
+        if let Some(pace) = tertiary_lane_pace(provider, tertiary, pace_work_days) {
+            append_pace_line(lines, &pace);
+        }
     }
     for extra in &usage.extra_rate_windows {
         if extra.usage_known {
@@ -454,13 +474,17 @@ fn append_secondary_window_line(
             UsagePace::weekly(secondary, None, window_minutes, pace_work_days)
         });
         if let Some(pace) = pace {
-            lines.push(format!(
-                "  Pace:    {} {}",
-                pace.stage.emoji(),
-                pace.format_status()
-            ));
+            append_pace_line(lines, &pace);
         }
     }
+}
+
+fn append_pace_line(lines: &mut Vec<String>, pace: &UsagePace) {
+    lines.push(format!(
+        "  Pace:    {} {}",
+        pace.stage.emoji(),
+        pace.format_status()
+    ));
 }
 
 fn append_model_specific_line(

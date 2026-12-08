@@ -258,7 +258,7 @@ The desktop app can run the same server for you from Settings > Advanced > HTTP 
 | `/metrics` | Prometheus text, only with `--metrics`. Otherwise `404`. |
 | `/icons/<name>.svg` | Embedded provider icons. No auth. |
 
-`/usage` fetches the selected providers at the same time. A successful row carries the same optional `pace` object as `usage --json` (`primary` and `secondary`, each with `stage`, `deltaPercent`, `expectedUsedPercent` and `willLastToReset`, following the weekly work-days setting). It is left out when neither window has a pace. Error rows carry the same `errorKind` and `signInUrl` as `usage --json`.
+`/usage` fetches the selected providers at the same time. A successful row carries the same optional `pace` object as `usage --json` (`primary`, `secondary` and `tertiary`, the monthly lane, each with `stage`, `deltaPercent`, `expectedUsedPercent` and `willLastToReset`, following the weekly work-days setting). It is left out when no window has a pace. Error rows carry the same `errorKind` and `signInUrl` as `usage --json`.
 
 Add `refresh=1` to `/usage` (`/usage?refresh=1`) to ask for a new measurement. Only the exact value `1` counts. Concurrent requests join a running measurement, and forced measurements wait at least five seconds between starts for each provider. A request that times out while it waits keeps its place, as the fetch behind a timed-out row does.
 
