@@ -73,6 +73,24 @@ describe("usage source policy", () => {
 });
 
 describe("UsageSourceSection", () => {
+  it("lets Claude users save CLI as their usage source", async () => {
+    const onChanged = vi.fn();
+    tauriMocks.setProviderUsageSource.mockResolvedValue(undefined);
+
+    render(
+      <UsageSourceSection providerId="claude" currentValue="auto" t={(key) => key} onChanged={onChanged} />,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "ProviderSourceCliShort" }));
+
+    await waitFor(() => {
+      expect(tauriMocks.setProviderUsageSource).toHaveBeenCalledWith("claude", "cli");
+      expect(onChanged).toHaveBeenCalledTimes(1);
+    });
+    expect(shouldShowCookieSource("claude", "cli")).toBe(false);
+    expect(shouldShowCookieSource("claude", "web")).toBe(true);
+  });
+
   it("offers Bailian Auto, CLI, and Web and persists explicit CLI selection", async () => {
     const onChanged = vi.fn();
     tauriMocks.setProviderUsageSource.mockResolvedValue(undefined);
