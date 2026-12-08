@@ -573,6 +573,23 @@ fn fetch_context_resolves_each_case() {
             },
         ),
         (
+            "fetch_context_claude_explicit_cli_ignores_saved_cookie_and_token_account",
+            ProviderId::Claude,
+            CtxInput {
+                cookie_source: Some("manual"),
+                usage_source: Some("cli"),
+                manual_cookie: Some("sessionKey=manual-session"),
+                accounts: &[("Claude OAuth", "sk-ant-oat01-abc123")],
+                ..Default::default()
+            },
+            Expect {
+                source: Some(Cli),
+                cookie: Some(None),
+                api_key: Some(None),
+                ..Default::default()
+            },
+        ),
+        (
             "fetch_context_claude_manual_cookie_beats_active_oauth_token_account",
             ProviderId::Claude,
             CtxInput {
