@@ -44,6 +44,15 @@ paceAuthoritative?: boolean,
  */
 quotaEstimated?: boolean, 
 /**
+ * Personal-only: per-lane pace for the weekly (secondary) lane so the
+ * menu card can show 5h / weekly / monthly pace side by side.
+ */
+secondaryPace: PaceSnapshot | null, 
+/**
+ * Personal-only: per-lane pace for the monthly (tertiary) lane.
+ */
+tertiaryPace: PaceSnapshot | null, 
+/**
  * The card shows a cached reading because the latest quota refresh failed.
  * Sent only when true, so fresh snapshots keep the same wire shape.
  */

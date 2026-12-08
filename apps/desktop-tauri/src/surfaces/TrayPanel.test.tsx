@@ -128,6 +128,8 @@ function provider(id: string, displayName: string, used = 20): ProviderUsageSnap
     error: null,
     errorState: "ready",
     pace: null,
+    secondaryPace: null,
+    tertiaryPace: null,
     accountOrganization: null,
     trayStatusLabel: null,
     fetchDurationMs: null,

@@ -91,6 +91,8 @@ export function providerPlaceholder(
     error: "Loading provider data...",
     errorState: "unknown",
     pace: null,
+    secondaryPace: null,
+    tertiaryPace: null,
     accountOrganization: null,
     trayStatusLabel: null,
     fetchDurationMs: null,

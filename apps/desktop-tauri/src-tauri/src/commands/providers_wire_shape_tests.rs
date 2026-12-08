@@ -194,6 +194,8 @@ fn full_provider_detail() -> ProviderDetail {
             eta_seconds: None,
             expected_used_percent: 24.5,
             actual_used_percent: 25.0,
+            elapsed_seconds: 600.0,
+            resets_in_seconds: 1200.0,
             monthly_limit_block: None,
         }),
         open_ai_api_usage: Some(OpenAiApiUsageSnapshot {

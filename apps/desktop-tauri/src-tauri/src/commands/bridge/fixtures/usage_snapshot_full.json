@@ -246,12 +246,16 @@
     "etaSeconds": 5400.0,
     "expectedUsedPercent": 60.0,
     "actualUsedPercent": 40.0,
+    "elapsedSeconds": 600.0,
+    "resetsInSeconds": 1200.0,
     "monthlyLimitBlock": {
       "resetsAt": "2026-12-01T00:00:00+00:00"
     }
   },
   "paceAuthoritative": false,
   "quotaEstimated": true,
+  "secondaryPace": null,
+  "tertiaryPace": null,
   "quotaRefreshFailed": true,
   "accountOrganization": "Acme",
   "trayStatusLabel": "25% used",

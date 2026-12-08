@@ -171,6 +171,8 @@
     "etaSeconds": null,
     "expectedUsedPercent": 24.5,
     "actualUsedPercent": 25.0,
+    "elapsedSeconds": 600.0,
+    "resetsInSeconds": 1200.0,
     "monthlyLimitBlock": null
   },
   "openAiApiUsage": {

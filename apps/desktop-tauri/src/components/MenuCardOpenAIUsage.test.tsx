@@ -95,6 +95,8 @@ function snapshot(
     error,
     errorState: "unknown",
     pace: null,
+    secondaryPace: null,
+    tertiaryPace: null,
     accountOrganization: null,
     trayStatusLabel: null,
     fetchDurationMs: null,

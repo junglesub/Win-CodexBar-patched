@@ -6,6 +6,14 @@ import type { MonthlyLimitBlockSnapshot } from "./MonthlyLimitBlockSnapshot";
  */
 export type PaceSnapshot = { stage: "on_track" | "slightly_ahead" | "ahead" | "far_ahead" | "slightly_behind" | "behind" | "far_behind", deltaPercent: number, willLastToReset: boolean, etaSeconds: number | null, expectedUsedPercent: number, actualUsedPercent: number, 
 /**
+ * Personal: seconds elapsed since the window started.
+ */
+elapsedSeconds: number, 
+/**
+ * Personal: seconds remaining until the window resets.
+ */
+resetsInSeconds: number, 
+/**
  * Block of the window this pace comes from (upstream hides its pace).
  */
 monthlyLimitBlock: MonthlyLimitBlockSnapshot | null, };
