@@ -17,11 +17,13 @@ mod local_sqlite;
 mod local_step_resolver;
 mod offline_reason;
 mod quota_summary;
+#[cfg(test)]
 mod remote;
 
 use legacy_status::UserStatusResponse;
-use offline_reason::LiveFailure;
-use remote::{RemoteError, RemoteFetcher, RemoteTransport};
+use offline_reason::{INCOMPLETE_LOCAL_STATUS_MESSAGE, LiveFailure};
+#[cfg(test)]
+use remote::{RemoteFetcher, RemoteTransport};
 
 #[cfg(windows)]
 use crate::managed_process::{ManagedProcess, ManagedProcessConfig, ManagedProcessError};
@@ -43,8 +45,8 @@ use std::time::Duration;
 use std::time::Instant;
 
 use crate::core::{
-    FetchContext, Provider, ProviderError, ProviderFetchResult, ProviderId, RateWindow, SourceMode,
-    UsageSnapshot,
+    FetchContext, LastGoodFailurePolicy, Provider, ProviderError, ProviderFetchResult, ProviderId,
+    RateWindow, SourceMode, UsageSnapshot,
 };
 
 const AGY_NOT_FOUND_MESSAGE: &str =
@@ -478,6 +480,11 @@ impl AntigravityProvider {
                     {
                         legacy_status::apply_user_identity(&mut snapshot, &identity);
                     }
+                    tracing::info!(
+                        source = AntigravityStrategyId::Local.as_str(),
+                        endpoint = "RetrieveUserQuotaSummary",
+                        "Antigravity usage fetched"
+                    );
                     return Ok(Self::fetch_result(snapshot, AntigravityStrategyId::Local));
                 }
                 Err(error) => tracing::debug!(
@@ -502,7 +509,53 @@ impl AntigravityProvider {
         .await?;
         let response: UserStatusResponse = serde_json::from_slice(&bytes)
             .map_err(|e| ProviderError::Parse(format!("Failed to parse response: {e}")))?;
+        Self::resolve_legacy_status_or_cli(response, || self.try_print_usage_fallback()).await
+    }
+
+    /// Upgrade an incomplete legacy `GetUserStatus` payload (e.g. 3P-only
+    /// Claude/GPT at 100% with Gemini omitted) via the official `agy -p /usage`
+    /// report while keeping the IDE's user identity/plan.
+    async fn resolve_legacy_status_or_cli<F, Fut>(
+        response: UserStatusResponse,
+        cli_fallback: F,
+    ) -> Result<ProviderFetchResult, LiveFailure>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<Option<ProviderFetchResult>, LiveFailure>>,
+    {
+        if !legacy_status::has_gemini_quota(&response) {
+            tracing::debug!(
+                "Antigravity local GetUserStatus omitted Gemini models; trying structured CLI usage report"
+            );
+            match cli_fallback().await {
+                Ok(Some(mut cli_result)) => {
+                    legacy_status::apply_user_identity(&mut cli_result.usage, &response);
+                    tracing::info!(
+                        source = %cli_result.source_label,
+                        endpoint = "agy -p /usage",
+                        "Antigravity usage fetched"
+                    );
+                    return Ok(cli_result);
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    // The remaining local payload is a 3P-only placeholder
+                    // (e.g. Claude at 100%) that would overwrite the last good
+                    // Gemini lanes. Fail instead so the shell keeps them.
+                    tracing::warn!(
+                        %error,
+                        "Antigravity structured CLI upgrade failed; not publishing incomplete local GetUserStatus"
+                    );
+                    return Err(LiveFailure::incomplete_local_status());
+                }
+            }
+        }
         let usage = legacy_status::parse_user_status(response)?;
+        tracing::info!(
+            source = AntigravityStrategyId::Local.as_str(),
+            endpoint = "GetUserStatus",
+            "Antigravity usage fetched"
+        );
         Ok(Self::fetch_result(usage, AntigravityStrategyId::Local))
     }
 
@@ -772,6 +825,9 @@ impl AntigravityProvider {
     {
         match self.resolve_live_runtime(local_result, cli_fallback).await {
             Ok(result) => Ok(result),
+            // Live data exists but was incomplete: keep the last good live
+            // snapshot rather than swapping in offline history.
+            Err(failure) if failure.is_incomplete_local_status() => Err(failure.into_error()),
             Err(failure) => Self::resolve_probe_failure(failure, offline),
         }
     }
@@ -789,6 +845,9 @@ impl AntigravityProvider {
         let (mut failure, allow_managed_runtime) = match local_result {
             Ok(Some(result)) => return Ok(result),
             Ok(None) => (None, true),
+            // The CLI already ran (and failed) for this refresh; do not run
+            // it or the reachability probe a second time.
+            Err(error) if error.is_incomplete_local_status() => return Err(error),
             Err(error) => {
                 if !error.is_auth_required() {
                     tracing::debug!(%error, "Antigravity local probe failed");
@@ -860,10 +919,9 @@ impl AntigravityProvider {
 
     /// Auto-mode step between the live runtime chain and offline history.
     ///
-    /// Upstream orders Antigravity's Auto pipeline local, then Google OAuth,
-    /// then offline. OAuth is only attempted when credentials exist; its
-    /// failure replaces the runtime failure because it is the more specific
-    /// account problem once the user has saved OAuth credentials.
+    /// Kept under `#[cfg(test)]` only: remote OAuth quota polling is disabled in
+    /// production builds to avoid Google Antigravity ToS risk.
+    #[cfg(test)]
     async fn resolve_with_remote_fallback<T: RemoteTransport>(
         live: Result<ProviderFetchResult, LiveFailure>,
         remote: Option<&RemoteFetcher<T>>,
@@ -953,51 +1011,42 @@ impl Provider for AntigravityProvider {
         ProviderId::Antigravity
     }
 
+    /// An incomplete local status (Gemini omitted, CLI upgrade failed) is a
+    /// transient miss between good CLI refreshes: keep the last good snapshot
+    /// once, then surface the error if it repeats.
+    fn last_good_failure_policy(&self, error: &str) -> LastGoodFailurePolicy {
+        if error.contains(INCOMPLETE_LOCAL_STATUS_MESSAGE) {
+            LastGoodFailurePolicy::PreserveOnceThenSurface
+        } else {
+            LastGoodFailurePolicy::Replace
+        }
+    }
+
     async fn fetch_usage(&self, ctx: &FetchContext) -> Result<ProviderFetchResult, ProviderError> {
-        // `oauth` only reads the Google OAuth remote quota API. Both `auto` and
-        // `cli` prefer an existing desktop/CLI language server. When neither is
-        // running, start a task-owned `agy` session for this fetch only. `auto`
-        // then tries saved OAuth credentials before offline history.
+        // Remote Google OAuth quota polling is intentionally disabled in this
+        // build to avoid Google Antigravity ToS risk. Both `auto` and `cli` use
+        // only the local language server, the official `agy` CLI, or offline
+        // local conversation history.
         if ctx.source_mode == SourceMode::OAuth {
-            tracing::debug!("Fetching Antigravity usage via Google OAuth");
-            let fetcher = RemoteFetcher::from_environment()?;
-            return fetcher
-                .fetch()
-                .await
-                .map(|usage| Self::fetch_result(usage, AntigravityStrategyId::OAuth))
-                .map_err(RemoteError::into_provider_error);
+            return Err(ProviderError::OAuth(
+                "Antigravity Google OAuth is disabled in this build to avoid Google ToS risk. Use Auto or Local API / agy CLI instead."
+                    .to_string(),
+            ));
         }
 
         tracing::debug!("Fetching Antigravity usage via local probe");
 
         let local_result = self.fetch_user_status().await;
-        if ctx.source_mode != SourceMode::Auto {
-            return self
-                .resolve_runtime_fallback(local_result, || self.try_print_usage_fallback())
-                .await;
-        }
-        let live = self
-            .resolve_live_runtime(local_result, || self.try_print_usage_fallback())
-            .await;
-        let remote = if live.is_err() {
-            RemoteFetcher::from_environment()
-                .inspect_err(|error| {
-                    tracing::debug!(%error, "Antigravity OAuth client unavailable");
-                })
-                .ok()
-        } else {
-            None
-        };
-        Self::resolve_with_remote_fallback(live, remote.as_ref(), Self::offline_usage_result())
+        self.resolve_runtime_fallback(local_result, || self.try_print_usage_fallback())
             .await
     }
 
     fn available_sources(&self) -> Vec<SourceMode> {
-        vec![SourceMode::Auto, SourceMode::Cli, SourceMode::OAuth]
+        vec![SourceMode::Auto, SourceMode::Cli]
     }
 
     fn supports_oauth(&self) -> bool {
-        true
+        false
     }
 
     /// Antigravity's `NotInstalled` reports the local language-server probe

@@ -27,11 +27,7 @@ describe("usage source policy", () => {
     expect(usageSourcePolicy("antigravity")?.options.map((option) => option.value)).toEqual([
       "auto",
       "cli",
-      "oauth",
     ]);
-    expect(usageSourcePolicy("antigravity")?.options[2].description).toContain(
-      "oauth_creds.json",
-    );
     expect(usageSourcePolicy("venice")?.options.map((option) => option.value)).toEqual([
       "auto",
       "oauth",
@@ -51,7 +47,7 @@ describe("usage source policy", () => {
     expect(shouldShowCookieSource("commandcode", "auto")).toBe(true);
     expect(usageSourcePolicy("zed")?.options[0].description).toContain("editor credential");
     expect(usageSourcePolicy("antigravity")?.options[0].description).toContain(
-      "skips agy reports without account identity",
+      "Remote Google OAuth polling is disabled",
     );
     expect(shouldShowCookieSource("alibabatokenplan", "cli")).toBe(false);
     expect(shouldShowCookieSource("alibabatokenplan", "auto")).toBe(true);

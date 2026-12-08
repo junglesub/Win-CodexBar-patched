@@ -2,6 +2,7 @@ use super::legacy_status::{
     ModelFamily, UserStatus, canonical_model_id, classify_model, parse_user_status,
     resolve_plan_name,
 };
+use super::offline_reason::LiveFailureReason;
 use super::*;
 use std::sync::{
     Arc,
@@ -911,6 +912,133 @@ fn plan_name_fallback_skips_blank_names() {
         let status: UserStatus = serde_json::from_value(status).unwrap();
         assert_eq!(resolve_plan_name(&status).as_deref(), Some(plan));
     }
+}
+
+#[tokio::test]
+async fn legacy_status_without_gemini_upgrades_to_structured_cli_with_identity() {
+    let response: UserStatusResponse = serde_json::from_value(serde_json::json!({
+        "userStatus": {
+            "email": "user@example.com",
+            "userTier": {"name": "Google AI Pro"},
+            "cascadeModelConfigData": {
+                "clientModelConfigs": [
+                    {"label": "Claude Opus 5.5 (High)", "quotaInfo": {"remainingFraction": 1.0}},
+                    {"label": "GPT-OSS 120B (Medium)", "quotaInfo": {"remainingFraction": 1.0}}
+                ]
+            }
+        }
+    }))
+    .unwrap();
+
+    let result = AntigravityProvider::resolve_legacy_status_or_cli(response, || async {
+        Ok(Some(structured_cli_result()))
+    })
+    .await
+    .expect("structured CLI upgrade should succeed");
+
+    assert_eq!(result.source_label, "cli");
+    assert_eq!(result.usage.primary_label.as_deref(), Some("Gemini 5h"));
+    assert_eq!(result.usage.primary.used_percent, 40.0);
+    assert_eq!(
+        result.usage.account_email.as_deref(),
+        Some("user@example.com")
+    );
+    assert_eq!(result.usage.login_method.as_deref(), Some("Google AI Pro"));
+}
+
+#[tokio::test]
+async fn legacy_status_with_gemini_stays_local_without_calling_cli() {
+    let response = make_response(vec![("Claude Sonnet 5.5", 1.0), ("Gemini 4 Neon", 0.7)]);
+    let cli_called = Arc::new(AtomicBool::new(false));
+    let marker = Arc::clone(&cli_called);
+
+    let result = AntigravityProvider::resolve_legacy_status_or_cli(response, move || async move {
+        marker.store(true, Ordering::SeqCst);
+        Ok(Some(structured_cli_result()))
+    })
+    .await
+    .expect("complete legacy status should stay local");
+
+    assert_eq!(result.source_label, "local");
+    assert!(!cli_called.load(Ordering::SeqCst));
+}
+
+#[tokio::test]
+async fn legacy_status_without_gemini_keeps_local_when_cli_unavailable() {
+    let response = make_response(vec![("Claude Opus 5.5 (High)", 1.0)]);
+
+    let result = AntigravityProvider::resolve_legacy_status_or_cli(response, || async { Ok(None) })
+        .await
+        .expect("missing CLI should keep legacy local snapshot");
+
+    assert_eq!(result.source_label, "local");
+    assert_eq!(result.usage.primary.used_percent, 0.0);
+}
+
+#[tokio::test]
+async fn legacy_status_without_gemini_fails_when_cli_upgrade_fails() {
+    let response = make_response(vec![("Claude Opus 5.5 (High)", 1.0)]);
+
+    let failure = AntigravityProvider::resolve_legacy_status_or_cli(response, || async {
+        Err(LiveFailure::cannot_connect("offline"))
+    })
+    .await
+    .expect_err("a failed CLI upgrade must not publish the 3P-only placeholder");
+
+    assert!(failure.is_incomplete_local_status());
+    assert_eq!(failure.reason(), LiveFailureReason::IncompleteLocalStatus);
+}
+
+#[tokio::test]
+async fn incomplete_local_status_skips_cli_retry_and_offline_history() {
+    let (result, cli_ran) = run_fallback(
+        Err(LiveFailure::incomplete_local_status()),
+        Ok(Some(structured_cli_result())),
+        Some(offline_result()),
+    )
+    .await;
+
+    assert!(!cli_ran, "the CLI already failed for this refresh");
+    let error = result.expect_err("incomplete local status must surface as a failure");
+    assert!(error.to_string().contains(INCOMPLETE_LOCAL_STATUS_MESSAGE));
+}
+
+#[test]
+fn incomplete_local_status_preserves_last_good_once() {
+    let provider = AntigravityProvider::new();
+    assert_eq!(
+        provider.last_good_failure_policy_for_error(
+            &LiveFailure::incomplete_local_status().into_error()
+        ),
+        LastGoodFailurePolicy::PreserveOnceThenSurface
+    );
+    assert_eq!(
+        provider.last_good_failure_policy_for_error(&ProviderError::Other("boom".into())),
+        LastGoodFailurePolicy::Replace
+    );
+}
+
+#[tokio::test]
+async fn remote_oauth_source_is_disabled_in_this_build() {
+    let provider = AntigravityProvider::new();
+    assert!(!provider.supports_oauth());
+    assert_eq!(
+        provider.available_sources(),
+        vec![SourceMode::Auto, SourceMode::Cli]
+    );
+
+    let ctx = FetchContext {
+        source_mode: SourceMode::OAuth,
+        ..Default::default()
+    };
+    let error = provider
+        .fetch_usage(&ctx)
+        .await
+        .expect_err("OAuth source must be rejected without making remote calls");
+    assert!(
+        matches!(error, ProviderError::OAuth(ref msg) if msg.contains("disabled")),
+        "unexpected error: {error:?}"
+    );
 }
 
 #[cfg(windows)]
