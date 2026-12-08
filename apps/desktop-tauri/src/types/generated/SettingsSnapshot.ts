@@ -32,7 +32,23 @@ openAiOrganizationId: string,
 /**
  * WorkBuddy User-Agent sent with manual cookies, as saved, or `""`.
  */
-workBuddyUserAgent: string, disableKeychainAccess: boolean, wayfinderGatewayUrl: string, providerMetrics: { [key in string]: string }, floatBarEnabled: boolean, floatBarOpacity: number, floatBarScale: number, floatBarOrientation: string, floatBarStyle: string, floatBarClickThrough: boolean, floatBarProviderIds: Array<string>, floatBarDarkText: boolean, floatBarShowResetInline: boolean, floatBarShowCost: boolean, floatBarShowWeekly: boolean, floatBarUseProviderOrder: boolean, promoteTrayIcon: boolean, claudeDailyRoutinesUsageVisible: boolean, claudeAllowReadingClaudeCodeCredentials: boolean, alibabaTokenPlanRegion: string, copilotSeatCreditEntitlement: number | null, weeklyProgressWorkDays: number | null, costSummaryDisplayStyle: string, openCodexUsageLogsEnabled: boolean, hideNativeCodexCostWhenOpenCodexPresent: boolean, 
+workBuddyUserAgent: string, disableKeychainAccess: boolean, wayfinderGatewayUrl: string, providerMetrics: { [key in string]: string }, floatBarEnabled: boolean, floatBarOpacity: number, floatBarScale: number, floatBarOrientation: string, floatBarStyle: string, floatBarClickThrough: boolean, floatBarProviderIds: Array<string>, floatBarDarkText: boolean, floatBarShowResetInline: boolean, floatBarShowCost: boolean, floatBarShowWeekly: boolean, 
+/**
+ * Personal: `#RRGGBB` pill tint and its fill opacity.
+ */
+floatBarBackgroundColor: string, floatBarBackgroundOpacity: number, 
+/**
+ * Personal: exhausted-slot rendering (hide `100%`, clock/weekday time).
+ */
+floatBarHidePercentWhenExhausted: boolean, floatBarExhaustedClockTime: boolean, floatBarExhaustedWeekdayTime: boolean, 
+/**
+ * Personal: battery-cell rendering for the pill percentages.
+ */
+floatBarBatteryStyle: boolean, floatBarBatterySlots: Array<string>, floatBarBatteryLowPercent: number, floatBarBatteryFullPercent: boolean, 
+/**
+ * Personal: pace tint / pace delta and remaining-vs-used pill text.
+ */
+floatBarPaceTextColor: boolean, floatBarPaceTimeDelta: boolean, floatBarShowRemaining: boolean, floatBarUseProviderOrder: boolean, promoteTrayIcon: boolean, claudeDailyRoutinesUsageVisible: boolean, claudeAllowReadingClaudeCodeCredentials: boolean, alibabaTokenPlanRegion: string, copilotSeatCreditEntitlement: number | null, weeklyProgressWorkDays: number | null, costSummaryDisplayStyle: string, openCodexUsageLogsEnabled: boolean, hideNativeCodexCostWhenOpenCodexPresent: boolean, 
 /**
  * History window as its persisted raw form (`rolling:N`,
  * `month-to-date`, `all`).

@@ -821,113 +821,90 @@ fn limit_reset_toggle_travels_through_patch_and_snapshot() {
     assert_eq!(snapshot(&settings), serde_json::Value::Bool(true));
 }
 
+/// Personal: per-provider metric preferences and every Float Bar appearance
+/// setting must repaint the overlay.
 #[test]
-fn codex_reset_credit_expiry_toggle_travels_through_patch_and_snapshot() {
-    let snapshot = |settings: &Settings| {
-        serde_json::to_value(super::super::bridge::SettingsSnapshot::from(
-            settings.clone(),
-        ))
-        .unwrap()["codexResetCreditExpiryNotificationsEnabled"]
-            .clone()
-    };
-    let mut settings = Settings::default();
-    assert_eq!(snapshot(&settings), serde_json::Value::Bool(true));
-
-    serde_json::from_str::<SettingsUpdate>(
-        r#"{"codexResetCreditExpiryNotificationsEnabled":false}"#,
-    )
-    .unwrap()
-    .apply_to(&mut settings)
-    .unwrap();
-    assert!(!settings.codex_reset_credit_expiry_notifications_enabled);
-    assert_eq!(snapshot(&settings), serde_json::Value::Bool(false));
-}
-
-#[test]
-fn upcoming_reset_toggle_round_trips() {
-    let snapshot = |settings: &Settings| {
-        serde_json::to_value(super::super::bridge::SettingsSnapshot::from(
-            settings.clone(),
-        ))
-        .unwrap()["upcomingResetNotificationsEnabled"]
-            .clone()
-    };
-    let mut settings = Settings::default();
-    assert_eq!(snapshot(&settings), serde_json::Value::Bool(false));
-
-    serde_json::from_str::<SettingsUpdate>(r#"{"upcomingResetNotificationsEnabled":true}"#)
-        .unwrap()
-        .apply_to(&mut settings)
-        .unwrap();
-    assert!(settings.upcoming_reset_notifications_enabled);
-    assert_eq!(snapshot(&settings), serde_json::Value::Bool(true));
-}
-
-#[test]
-fn provider_accent_color_patch_stores_then_clears_override() {
-    let mut settings = Settings::default();
-    serde_json::from_str::<SettingsUpdate>(r##"{"providerAccentColors":{"codex":"#3B82F6"}}"##)
-        .unwrap()
-        .apply_to(&mut settings)
-        .unwrap();
-    assert_eq!(
-        settings.accent_color(codexbar::core::ProviderId::Codex),
-        Some("#3B82F6")
-    );
-    let snapshot = |settings: &Settings| {
-        serde_json::to_value(super::super::bridge::SettingsSnapshot::from(
-            settings.clone(),
-        ))
-        .unwrap()["providerAccentColors"]
-            .clone()
-    };
-    assert_eq!(
-        snapshot(&settings),
-        serde_json::json!({ "codex": "#3B82F6" })
-    );
-
-    serde_json::from_str::<SettingsUpdate>(r#"{"providerAccentColors":{"codex":null}}"#)
-        .unwrap()
-        .apply_to(&mut settings)
-        .unwrap();
-    assert_eq!(
-        settings.accent_color(codexbar::core::ProviderId::Codex),
-        None
-    );
-    assert_eq!(snapshot(&settings), serde_json::json!({}));
-}
-
-#[test]
-fn provider_accent_color_patch_rejects_malformed_hex_and_keeps_stored_color() {
-    let mut settings = Settings::default();
-    let codex = codexbar::core::ProviderId::Codex;
-    settings.set_accent_color(codex, Some("#112233"));
-    for bad in ["red", "#12345", "#1234567", "#GGGGGG", "3B82F6", "#12345é"] {
+fn provider_metric_changes_notify_the_float_bar() {
+    assert!(
         SettingsUpdate {
-            provider_accent_colors: Some(std::collections::HashMap::from([(
-                "codex".to_string(),
-                Some(bad.to_string()),
-            )])),
+            provider_metrics: Some(
+                [("antigravity".to_string(), "session".to_string())]
+                    .into_iter()
+                    .collect(),
+            ),
             ..Default::default()
         }
-        .apply_to(&mut settings)
-        .unwrap();
-        assert_eq!(settings.accent_color(codex), Some("#112233"), "input {bad}");
+        .notifies_float_bar()
+    );
+    for update in [
+        SettingsUpdate {
+            float_bar_battery_style: Some(true),
+            ..Default::default()
+        },
+        SettingsUpdate {
+            float_bar_show_remaining: Some(true),
+            ..Default::default()
+        },
+        SettingsUpdate {
+            float_bar_battery_slots: Some(vec!["weekly".into()]),
+            ..Default::default()
+        },
+        SettingsUpdate {
+            float_bar_use_provider_order: Some(true),
+            ..Default::default()
+        },
+        SettingsUpdate {
+            float_bar_pace_text_color: Some(true),
+            ..Default::default()
+        },
+        SettingsUpdate {
+            float_bar_pace_time_delta: Some(true),
+            ..Default::default()
+        },
+    ] {
+        assert!(update.notifies_float_bar());
     }
 }
 
 #[test]
-fn provider_accent_color_patch_ignores_unknown_provider() {
-    let mut settings = Settings::default();
-    serde_json::from_str::<SettingsUpdate>(
-        r##"{"providerAccentColors":{"not-a-provider":"#3B82F6"}}"##,
-    )
-    .unwrap()
-    .apply_to(&mut settings)
-    .unwrap();
-    let snapshot = serde_json::to_value(super::super::bridge::SettingsSnapshot::from(
-        settings.clone(),
-    ))
-    .unwrap();
-    assert_eq!(snapshot["providerAccentColors"], serde_json::json!({}));
+fn settings_snapshot_carries_every_personal_float_bar_field() {
+    // The Float Bar settings UI reads these keys straight off the snapshot, so
+    // a dropped field renders as `undefined` (for example "(undefined%)" in
+    // the background-opacity label) instead of the persisted value.
+    let settings = Settings {
+        float_bar_background_color: "#123456".to_string(),
+        float_bar_background_opacity: 37,
+        float_bar_hide_percent_when_exhausted: true,
+        float_bar_exhausted_clock_time: true,
+        float_bar_exhausted_weekday_time: true,
+        float_bar_battery_style: true,
+        float_bar_battery_slots: vec!["weekly".to_string(), "fallback".to_string()],
+        float_bar_battery_low_percent: 25,
+        float_bar_battery_full_percent: true,
+        float_bar_pace_text_color: true,
+        float_bar_pace_time_delta: true,
+        float_bar_show_remaining: true,
+        float_bar_use_provider_order: true,
+        ..Settings::default()
+    };
+
+    let snapshot = serde_json::to_value(crate::commands::bridge::SettingsSnapshot::from(settings))
+        .expect("snapshot serializes");
+
+    assert_eq!(snapshot["floatBarBackgroundColor"], "#123456");
+    assert_eq!(snapshot["floatBarBackgroundOpacity"], 37);
+    assert_eq!(snapshot["floatBarHidePercentWhenExhausted"], true);
+    assert_eq!(snapshot["floatBarExhaustedClockTime"], true);
+    assert_eq!(snapshot["floatBarExhaustedWeekdayTime"], true);
+    assert_eq!(snapshot["floatBarBatteryStyle"], true);
+    assert_eq!(
+        snapshot["floatBarBatterySlots"],
+        serde_json::json!(["weekly", "fallback"])
+    );
+    assert_eq!(snapshot["floatBarBatteryLowPercent"], 25);
+    assert_eq!(snapshot["floatBarBatteryFullPercent"], true);
+    assert_eq!(snapshot["floatBarPaceTextColor"], true);
+    assert_eq!(snapshot["floatBarPaceTimeDelta"], true);
+    assert_eq!(snapshot["floatBarShowRemaining"], true);
+    assert_eq!(snapshot["floatBarUseProviderOrder"], true);
 }

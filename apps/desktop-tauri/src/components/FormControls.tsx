@@ -176,7 +176,7 @@ type SettingKey<T> = {
     : never;
 }[keyof SettingsUpdate & keyof SettingsSnapshot];
 
-/** A leading Field + Toggle that writes one boolean setting; an unset value reads as off. */
+/** A grouped-settings Field + trailing switch that writes one boolean setting; an unset value reads as off. */
 export function SettingToggle({
   ctl,
   field,
@@ -195,8 +195,9 @@ export function SettingToggle({
   ariaLabel?: string;
 }) {
   return (
-    <Field label={label} description={description} leading>
+    <Field label={label} description={description}>
       <Toggle
+        variant="switch"
         checked={checked ?? ctl.settings[field] ?? false}
         ariaLabel={ariaLabel}
         disabled={disabled ?? ctl.saving}
@@ -229,6 +230,7 @@ export function SettingSelect({
   return (
     <Field label={label} description={description}>
       <Select
+        variant="menu"
         value={value ?? ctl.settings[field] ?? ""}
         disabled={disabled ?? ctl.saving}
         ariaLabel={ariaLabel}
