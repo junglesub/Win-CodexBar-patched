@@ -103,6 +103,12 @@ pub trait Provider: Send + Sync {
         false
     }
 
+    /// Whether an explicitly selected CLI usage source reads the CLI's own
+    /// sign-in, ignoring saved cookies and token accounts for other sources.
+    fn explicit_cli_source_uses_cli_login(&self) -> bool {
+        false
+    }
+
     /// Whether a selected token account leaves an `Auto` usage source as `Auto`.
     ///
     /// The shell normally maps a token account with an environment override to

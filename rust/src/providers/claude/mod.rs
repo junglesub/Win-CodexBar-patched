@@ -390,6 +390,10 @@ impl Provider for ClaudeProvider {
         true
     }
 
+    fn explicit_cli_source_uses_cli_login(&self) -> bool {
+        true
+    }
+
     fn dashboard_url_for_login_method(&self, login_method: Option<&str>) -> Option<&'static str> {
         if is_subscription_login_method(login_method) {
             Some(CLAUDE_SUBSCRIPTION_DASHBOARD_URL)
