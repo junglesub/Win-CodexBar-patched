@@ -104,6 +104,8 @@ export function providerPlaceholder(
     error: null,
     errorState: "unknown",
     pace: null,
+    secondaryPace: null,
+    tertiaryPace: null,
     accountOrganization: null,
     trayStatusLabel: null,
     fetchDurationMs: null,

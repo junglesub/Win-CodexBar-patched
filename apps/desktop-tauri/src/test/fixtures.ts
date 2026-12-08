@@ -191,6 +191,8 @@ export function makeUsageSnapshot(
     error: null,
     errorState: "ready",
     pace: null,
+    secondaryPace: null,
+    tertiaryPace: null,
     accountOrganization: null,
     trayStatusLabel: null,
     primaryLabel: null,

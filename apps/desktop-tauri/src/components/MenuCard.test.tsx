@@ -90,6 +90,8 @@ function provider(
     error,
     errorState: "unknown",
     pace: null,
+    secondaryPace: null,
+    tertiaryPace: null,
     accountOrganization: null,
     trayStatusLabel: null,
     fetchDurationMs: null,
@@ -181,6 +183,13 @@ describe("MenuCard", () => {
         AtlasCloudAvailableBalance: "Available balance",
         AtlasCloudBalance: "Atlas Cloud balance",
         DetailPaceRunsOutIn: "Runs out in",
+        DetailPaceElapsed: "{} elapsed",
+        DetailPaceResetRemaining: "{} reset remaining",
+        DetailPaceTitle: "Pace",
+        DetailPaceOnTrack: "On track",
+        DetailPaceAhead: "Ahead",
+        DetailPaceBehind: "Behind",
+        DetailPaceWillLastToReset: "Will last to reset",
         PanelEstimatedFromLocalLogs: "Estimated from local logs",
         PanelLeftSuffix: "left",
         PanelNow: "now",
@@ -915,6 +924,8 @@ describe("MenuCard", () => {
   it("leaves the provider-level exhaustion ETA to Settings > Providers", async () => {
     const snapshot = provider(null, 40);
     snapshot.pace = {
+      elapsedSeconds: 0,
+      resetsInSeconds: 0,
       monthlyLimitBlock: null,
       stage: "far_ahead",
       deltaPercent: 20,
@@ -935,6 +946,8 @@ describe("MenuCard", () => {
     const resetAt = new Date(Date.now() + 6 * 24 * 60 * 60 * 1000);
     const snapshot = provider(null, 31);
     snapshot.pace = {
+      elapsedSeconds: 0,
+      resetsInSeconds: 0,
       monthlyLimitBlock: null,
       stage: "far_ahead",
       deltaPercent: 20,
@@ -994,6 +1007,8 @@ describe("MenuCard", () => {
       },
     };
     snapshot.pace = {
+      elapsedSeconds: 0,
+      resetsInSeconds: 0,
       monthlyLimitBlock: null,
       stage: "far_ahead",
       deltaPercent: 20,
@@ -1066,6 +1081,8 @@ describe("MenuCard", () => {
       },
     ];
     snapshot.pace = {
+      elapsedSeconds: 0,
+      resetsInSeconds: 0,
       stage: "far_behind",
       deltaPercent: -40,
       expectedUsedPercent: 40,
@@ -1300,23 +1317,6 @@ describe("MenuCard", () => {
     expect(screen.queryByText(/On-pace budget/)).not.toBeInTheDocument();
     expect(screen.queryByText("now 20%")).not.toBeInTheDocument();
     expect(screen.queryByRole("img", { name: /PaceChartAriaLabel/i })).not.toBeInTheDocument();
-  });
-
-  it("does not show pace budgets for a five-hour session window", async () => {
-    const resetAt = new Date(Date.now() + 4 * 60 * 60 * 1000);
-    const snapshot = provider(null, 31);
-    snapshot.primary = rateWindow(31, {
-      windowMinutes: 5 * 60,
-      resetsAt: resetAt.toISOString(),
-    });
-
-    renderCard(snapshot);
-
-    expect(await screen.findByText("69% left")).toBeInTheDocument();
-    expect(screen.queryByText("On-pace budget")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("img", { name: /PaceChartAriaLabel/i }),
-    ).not.toBeInTheDocument();
   });
 
   it("puts the percent under the bar with the reset at the end of the same line", async () => {

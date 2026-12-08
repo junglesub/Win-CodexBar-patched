@@ -173,6 +173,8 @@ function codexSnapshot(now: Date, email: string): ProviderUsageSnapshot {
       accountEmail: email,
       sourceLabel: "oauth",
       pace: {
+        elapsedSeconds: 0,
+        resetsInSeconds: 0,
         monthlyLimitBlock: null,
         stage: "slightly_behind",
         deltaPercent: 4,
