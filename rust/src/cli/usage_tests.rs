@@ -53,6 +53,36 @@ fn sample_swap_account() -> ClaudeSwapAccount {
     }
 }
 
+fn monthly_lane_result() -> ProviderFetchResult {
+    let tertiary = RateWindow::with_details(
+        60.0,
+        Some(crate::core::MONTHLY_WINDOW_MINUTES),
+        Some(chrono::Utc::now() + chrono::Duration::days(12)),
+        None,
+    );
+    fetch_result(UsageSnapshot::new(RateWindow::new(10.0)).with_tertiary(tertiary))
+}
+
+#[test]
+fn monthly_lane_renders_a_pace_line() {
+    let output =
+        render_text_with_status(ProviderId::Codex, &monthly_lane_result(), None, false, None);
+
+    let monthly = output.lines().position(|line| line.contains("Monthly:"));
+    let monthly = monthly.expect("monthly line");
+    assert!(
+        output.lines().nth(monthly + 1).unwrap().contains("Pace:"),
+        "{output}"
+    );
+}
+
+#[test]
+fn json_pace_includes_the_monthly_lane() {
+    let payload = render_json_result(ProviderId::Codex, monthly_lane_result(), None, None);
+
+    assert!(payload["pace"]["tertiary"]["expectedUsedPercent"].is_number());
+}
+
 #[test]
 fn claude_swap_json_payload_is_allow_listed() {
     let payload = super::claude_swap::claude_swap_json_payload(&sample_swap_account(), None);
