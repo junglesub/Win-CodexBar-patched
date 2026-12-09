@@ -177,3 +177,35 @@ fn claude_root_walk_results_agree_across_scan_paths() {
         String::from_utf8_lossy(&output.stderr)
     );
 }
+
+#[test]
+fn claude_walk_visits_transcripts_in_path_order() {
+    // The first file that holds a repeated request owns it, so the session
+    // count depends on this order. Directory listings are not sorted on every
+    // file system (ext4 lists by hash), so the walk sorts them itself: a
+    // directory's files by path, then its subdirectories by path.
+    let root = tempfile::tempdir().unwrap();
+    let nested = root.path().join("project-b");
+    std::fs::create_dir_all(&nested).unwrap();
+    let mut expected = Vec::new();
+    for name in [
+        "k", "b", "a", "n", "e", "f", "m", "l", "g", "j", "i", "h", "d", "c",
+    ] {
+        let path = root.path().join(format!("{name}.jsonl"));
+        std::fs::write(&path, "\n").unwrap();
+        expected.push(path);
+    }
+    expected.sort();
+    let nested_file = nested.join("z.jsonl");
+    std::fs::write(&nested_file, "\n").unwrap();
+    expected.push(nested_file);
+
+    let cutoff = Utc::now() - chrono::Duration::days(1);
+    let mut visited = Vec::new();
+    let failures = CostScanner::new(1).walk_claude_root(root.path(), &cutoff, None, &mut |path| {
+        visited.push(path.to_path_buf());
+    });
+
+    assert_eq!(failures, 0);
+    assert_eq!(visited, expected);
+}
