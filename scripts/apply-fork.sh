@@ -49,12 +49,16 @@ for patch in "$fork_dir"/patches/*.patch; do
   echo "$name" > "$(state current)"
   export GIT_COMMITTER_DATE
   GIT_COMMITTER_DATE=$(sed -n 's/^Date: //p' "$patch" | head -1)
-  if git am --quiet --3way --keep-cr "$patch" 2>"$(state am-log)"; then
+  if git am --quiet --3way --keep-cr "$patch" >"$(state am-log)" 2>&1; then
     echo "$name" >> "$(state applied)"
     echo "applied $name"
     continue
   fi
-  if [ -z "$(git diff --name-only --diff-filter=U)" ] && git diff --cached --quiet; then
+  # Only "No changes" means upstream has the patch. A 3-way merge that cannot
+  # start (the patch's base blobs are missing: "could not build fake
+  # ancestor") also leaves no conflict and nothing staged, but is a failure.
+  if [ -z "$(git diff --name-only --diff-filter=U)" ] && git diff --cached --quiet \
+    && grep -q '^No changes' "$(state am-log)"; then
     git am --skip
     echo "$name" >> "$(state dropped)"
     echo "dropped $name (upstream already has it)"
