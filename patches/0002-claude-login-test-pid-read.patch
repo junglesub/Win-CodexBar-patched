@@ -15,10 +15,10 @@ Claude-Session: https://claude.ai/code/session_01JYUCUBkcwD8mwbjrqJvjA9
  1 file changed, 14 insertions(+), 4 deletions(-)
 
 diff --git a/rust/src/providers/claude/accounts/login.rs b/rust/src/providers/claude/accounts/login.rs
-index 048ab9dd7b61..c0a42fc29847 100644
+index 94512fb5acb2..8924cec18b60 100644
 --- a/rust/src/providers/claude/accounts/login.rs
 +++ b/rust/src/providers/claude/accounts/login.rs
-@@ -476,11 +476,21 @@ mod tests {
+@@ -484,11 +484,21 @@ mod tests {
              .stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
          let pid_file = dir.path().join("child.pid");
          let deadline = Instant::now() + Duration::from_secs(10);

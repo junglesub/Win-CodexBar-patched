@@ -1,61 +1,25 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 9 Dec 2026 00:17:38 +0000
-Subject: [PATCH] Walk Claude transcripts in path order
+Subject: [PATCH] Test that the Claude walk visits transcripts in path order
 
 A request repeated across transcripts belongs to the first file that holds
 it, so the walk order decides the session count. read_dir is alphabetical on
-NTFS but not on ext4, where claude_root_walk_results_agree_across_scan_paths
-counted a repeat-only transcript as a session.
+NTFS but not on ext4. Upstream now sorts each directory's files and then its
+subdirectories by path; this test keeps that order from regressing on file
+systems that list by hash.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01JYUCUBkcwD8mwbjrqJvjA9
 ---
- rust/src/cost_scanner.rs                   | 20 ++++++++------
- rust/src/cost_scanner/tests/claude_walk.rs | 31 ++++++++++++++++++++++
- 2 files changed, 43 insertions(+), 8 deletions(-)
+ rust/src/cost_scanner/tests/claude_walk.rs | 32 ++++++++++++++++++++++
+ 1 file changed, 32 insertions(+)
 
-diff --git a/rust/src/cost_scanner.rs b/rust/src/cost_scanner.rs
-index 3be1bb246328..7338c94c3387 100755
---- a/rust/src/cost_scanner.rs
-+++ b/rust/src/cost_scanner.rs
-@@ -860,19 +860,23 @@ impl CostScanner {
-             Err(_) => return 1,
-         };
- 
-+        // A request repeated across transcripts belongs to the first file
-+        // that holds it, so the walk order decides the session count. Sort by
-+        // path: directory listings are alphabetical on NTFS but not on every
-+        // file system.
-         let mut read_failures = 0u32;
-+        let mut paths = Vec::new();
-         for entry in entries {
-+            match entry {
-+                Ok(entry) => paths.push(entry.path()),
-+                Err(_) => read_failures = read_failures.saturating_add(1),
-+            }
-+        }
-+        paths.sort();
-+        for path in paths {
-             if is_cancelled(cancel) {
-                 break;
-             }
--            let entry = match entry {
--                Ok(entry) => entry,
--                Err(_) => {
--                    read_failures = read_failures.saturating_add(1);
--                    continue;
--                }
--            };
--            let path = entry.path();
-             match fs::metadata(&path) {
-                 Ok(metadata) if metadata.is_dir() => {
-                     read_failures = read_failures
 diff --git a/rust/src/cost_scanner/tests/claude_walk.rs b/rust/src/cost_scanner/tests/claude_walk.rs
-index 315dc0295e76..e6e87e1d7b00 100644
+index 315dc0295e76..ffe4d114802e 100644
 --- a/rust/src/cost_scanner/tests/claude_walk.rs
 +++ b/rust/src/cost_scanner/tests/claude_walk.rs
-@@ -177,3 +177,34 @@ fn claude_root_walk_results_agree_across_scan_paths() {
+@@ -177,3 +177,35 @@ fn claude_root_walk_results_agree_across_scan_paths() {
          String::from_utf8_lossy(&output.stderr)
      );
  }
@@ -64,7 +28,8 @@ index 315dc0295e76..e6e87e1d7b00 100644
 +fn claude_walk_visits_transcripts_in_path_order() {
 +    // The first file that holds a repeated request owns it, so the session
 +    // count depends on this order. Directory listings are not sorted on every
-+    // file system (ext4 lists by hash), so the walk sorts them itself.
++    // file system (ext4 lists by hash), so the walk sorts them itself: a
++    // directory's files by path, then its subdirectories by path.
 +    let root = tempfile::tempdir().unwrap();
 +    let nested = root.path().join("project-b");
 +    std::fs::create_dir_all(&nested).unwrap();
@@ -76,10 +41,10 @@ index 315dc0295e76..e6e87e1d7b00 100644
 +        std::fs::write(&path, "\n").unwrap();
 +        expected.push(path);
 +    }
++    expected.sort();
 +    let nested_file = nested.join("z.jsonl");
 +    std::fs::write(&nested_file, "\n").unwrap();
 +    expected.push(nested_file);
-+    expected.sort();
 +
 +    let cutoff = Utc::now() - chrono::Duration::days(1);
 +    let mut visited = Vec::new();

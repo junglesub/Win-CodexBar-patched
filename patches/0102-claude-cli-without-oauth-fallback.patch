@@ -43,10 +43,10 @@ index 290ff6f7c27a..93053e5d122e 100644
      const onChanged = vi.fn();
      tauriMocks.setProviderUsageSource.mockResolvedValue(undefined);
 diff --git a/docs/CONFIGURATION.md b/docs/CONFIGURATION.md
-index 9ef9974d6424..23bc5cc22e68 100644
+index 43e89d2a6c69..aa108105e3d9 100644
 --- a/docs/CONFIGURATION.md
 +++ b/docs/CONFIGURATION.md
-@@ -444,6 +444,20 @@ These controls switch the **Claude Code CLI** only, not Claude Desktop or a brow
+@@ -448,6 +448,20 @@ These controls switch the **Claude Code CLI** only, not Claude Desktop or a brow
  - The list doesn't open ambient credential or identity files.
  - Choosing the account that is already active does nothing.
  
@@ -68,10 +68,10 @@ index 9ef9974d6424..23bc5cc22e68 100644
  
  Open **Settings > Providers > Grok > Grok accounts**.
 diff --git a/rust/src/providers/claude/mod.rs b/rust/src/providers/claude/mod.rs
-index c71ee6ce0bd6..2b66e467e61d 100755
+index e30b77448425..989aef01b515 100755
 --- a/rust/src/providers/claude/mod.rs
 +++ b/rust/src/providers/claude/mod.rs
-@@ -428,17 +428,7 @@ impl Provider for ClaudeProvider {
+@@ -432,17 +432,7 @@ impl Provider for ClaudeProvider {
                  .map(auto_precision::finish_auto_result),
              SourceMode::OAuth => self.fetch_via_oauth(ctx).await,
              SourceMode::Web => self.fetch_via_web(ctx).await,
@@ -90,7 +90,7 @@ index c71ee6ce0bd6..2b66e467e61d 100755
          }
      }
  
-@@ -653,6 +643,14 @@ impl ClaudeProvider {
+@@ -686,6 +676,14 @@ impl ClaudeProvider {
              ));
          }
  
@@ -105,7 +105,7 @@ index c71ee6ce0bd6..2b66e467e61d 100755
          if is_non_interactive_slash_command_response(&clean_lower) {
              return Err(ProviderError::Other(
                  "Claude CLI treated /usage as a normal prompt instead of opening the interactive usage screen. Use Auto, OAuth, or Web mode for Claude usage.".to_string(),
-@@ -863,36 +861,5 @@ fn browser_sign_in_hint() -> String {
+@@ -896,36 +894,5 @@ fn browser_sign_in_hint() -> String {
      )
  }
  
@@ -143,7 +143,7 @@ index c71ee6ce0bd6..2b66e467e61d 100755
  #[cfg(test)]
  mod tests;
 diff --git a/rust/src/providers/claude/tests.rs b/rust/src/providers/claude/tests.rs
-index 05c9fe8b2636..5d58f777b1e4 100644
+index 5635616feb60..baff6b89b89b 100644
 --- a/rust/src/providers/claude/tests.rs
 +++ b/rust/src/providers/claude/tests.rs
 @@ -967,59 +967,16 @@ fn usage_insights_without_quota_are_not_read_as_limits() {

@@ -21,17 +21,17 @@ Claude-Session: https://claude.ai/code/session_01JYUCUBkcwD8mwbjrqJvjA9
  5 files changed, 109 insertions(+), 15 deletions(-)
 
 diff --git a/docs/CLI.md b/docs/CLI.md
-index 498bceaaeeac..3f7d260b0174 100644
+index 4e6292bd5252..e4d2176decab 100644
 --- a/docs/CLI.md
 +++ b/docs/CLI.md
-@@ -256,7 +256,7 @@ The desktop app can run the same server for you from Settings > Advanced > HTTP
+@@ -258,7 +258,7 @@ The desktop app can run the same server for you from Settings > Advanced > HTTP
  | `/metrics` | Prometheus text, only with `--metrics`. Otherwise `404`. |
  | `/icons/<name>.svg` | Embedded provider icons. No auth. |
  
 -`/usage` fetches the selected providers at the same time. A successful row carries the same optional `pace` object as `usage --json` (`primary` and `secondary`, each with `stage`, `deltaPercent`, `expectedUsedPercent` and `willLastToReset`, following the weekly work-days setting). It is left out when neither window has a pace. Error rows carry the same `errorKind` and `signInUrl` as `usage --json`.
 +`/usage` fetches the selected providers at the same time. A successful row carries the same optional `pace` object as `usage --json` (`primary`, `secondary` and `tertiary`, the monthly lane, each with `stage`, `deltaPercent`, `expectedUsedPercent` and `willLastToReset`, following the weekly work-days setting). It is left out when no window has a pace. Error rows carry the same `errorKind` and `signInUrl` as `usage --json`.
  
- `--refresh-interval` sets how many seconds the dashboard snapshot is cached. Default 60.
+ Add `refresh=1` to `/usage` (`/usage?refresh=1`) to ask for a new measurement. Only the exact value `1` counts. Concurrent requests join a running measurement, and forced measurements wait at least five seconds between starts for each provider. A request that times out while it waits keeps its place, as the fetch behind a timed-out row does.
  
 diff --git a/rust/src/cli/serve/dashboard/snapshot.rs b/rust/src/cli/serve/dashboard/snapshot.rs
 index 5194d0d656b4..b0a08c3b05cd 100644
@@ -203,7 +203,7 @@ index 50c2e0b2feb8..cd3a7280d27e 100644
      lines: &mut Vec<String>,
      model_specific: Option<&RateWindow>,
 diff --git a/rust/src/cli/usage_tests.rs b/rust/src/cli/usage_tests.rs
-index 8c548d08d3ff..583d0f67fab2 100644
+index 605a20db71c5..7ededb7fbe0d 100644
 --- a/rust/src/cli/usage_tests.rs
 +++ b/rust/src/cli/usage_tests.rs
 @@ -53,6 +53,36 @@ fn sample_swap_account() -> ClaudeSwapAccount {

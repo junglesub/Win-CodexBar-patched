@@ -5,61 +5,62 @@ Subject: [PATCH] Show the Float Bar as a three-slot used-quota strip
 
 Each provider pill shows 5h, weekly and monthly used percent with
 per-metric colour, a cadence-less fallback metric, inline reset
-countdowns, and opt-in background, battery-cell, remaining-percent and
-provider-order options in grouped Menu settings.
+countdowns, and opt-in background, battery-cell and remaining-percent
+options in grouped Menu settings. Keep Provider Order (upstream) is
+placed in the same group.
 ---
- .../bridge/fixtures/bootstrap_state.json      |   13 +
- .../fixtures/settings_snapshot_empty.json     |   13 +
- .../fixtures/settings_snapshot_full.json      |   15 +
- .../bridge/fixtures/settings_update_full.json |   15 +
- .../src/commands/bridge/settings_snapshot.rs  |   30 +
- .../settings_snapshot/wire_shape_tests.rs     |   26 +
- .../src-tauri/src/commands/settings.rs        |   35 +
- .../src-tauri/src/commands/settings/tests.rs  |   88 +
- .../src-tauri/src/floatbar/mod.rs             |  171 +-
- apps/desktop-tauri/src/App.test.tsx           |    9 +
+ .../bridge/fixtures/bootstrap_state.json      |   12 +
+ .../fixtures/settings_snapshot_empty.json     |   12 +
+ .../fixtures/settings_snapshot_full.json      |   14 +
+ .../bridge/fixtures/settings_update_full.json |   14 +
+ .../src/commands/bridge/settings_snapshot.rs  |   28 +
+ .../settings_snapshot/wire_shape_tests.rs     |   24 +
+ .../src-tauri/src/commands/settings.rs        |   33 +
+ .../src-tauri/src/commands/settings/tests.rs  |  179 +-
+ .../src-tauri/src/floatbar/mod.rs             |  168 +-
+ apps/desktop-tauri/src/App.test.tsx           |   10 +-
  .../src/components/FormControls.tsx           |    6 +-
  apps/desktop-tauri/src/floatbar/FloatBar.css  |  187 +-
- .../src/floatbar/FloatBar.test.tsx            | 2693 +++++++++++++----
- apps/desktop-tauri/src/floatbar/FloatBar.tsx  | 1110 +++++--
- .../src/floatbar/SettingsSection.test.tsx     |  365 ++-
- .../src/floatbar/SettingsSection.tsx          |  407 ++-
+ .../src/floatbar/FloatBar.test.tsx            | 2691 +++++++++++++----
+ apps/desktop-tauri/src/floatbar/FloatBar.tsx  | 1107 ++++---
+ .../src/floatbar/SettingsSection.test.tsx     |  366 ++-
+ .../src/floatbar/SettingsSection.tsx          |  414 ++-
  apps/desktop-tauri/src/floatbar/api.ts        |    1 -
  apps/desktop-tauri/src/i18n/keyGroups/core.ts |    1 +
- .../desktop-tauri/src/i18n/keyGroups/shell.ts |   28 +
- .../src/proof/fixtures/common.ts              |   13 +
+ .../desktop-tauri/src/i18n/keyGroups/shell.ts |   28 +-
+ .../src/proof/fixtures/common.ts              |   12 +
  apps/desktop-tauri/src/styles.css             |   22 +
- .../src/surfaces/TrayPanel.test.tsx           |    9 +
+ .../src/surfaces/TrayPanel.test.tsx           |   10 +-
  .../settings/tabs/AdvancedTab.test.tsx        |    4 +
- .../settings/tabs/GeneralTab.test.tsx         |    9 +
- apps/desktop-tauri/src/test/fixtures.ts       |   13 +
+ .../settings/tabs/GeneralTab.test.tsx         |   10 +-
+ apps/desktop-tauri/src/test/fixtures.ts       |   12 +
  .../src/types/generated/SettingsSnapshot.ts   |   18 +-
  .../src/types/generated/SettingsUpdate.ts     |    2 +-
  docs/ARCHITECTURE.md                          |    2 +
  docs/CONFIGURATION.md                         |   90 +-
- rust/src/locale.rs                            |   29 +
- rust/src/locale/en-US.ftl                     |   34 +-
- rust/src/locale/es-MX.ftl                     |   36 +-
- rust/src/locale/ja-JP.ftl                     |   35 +-
- rust/src/locale/ko-KR.ftl                     |   35 +-
- rust/src/locale/pt-BR.ftl                     |   35 +
- rust/src/locale/ru-RU.ftl                     |   35 +-
- rust/src/locale/tests.rs                      |  216 ++
- rust/src/locale/tr-TR.ftl                     |   32 +
- rust/src/locale/uk-UA.ftl                     |   35 +
- rust/src/locale/zh-CN.ftl                     |   35 +-
- rust/src/locale/zh-TW.ftl                     |   35 +-
- rust/src/settings.rs                          |  137 +
- rust/src/settings/preferences_document.rs     |   38 +
- rust/src/settings/raw.rs                      |   58 +
+ rust/src/locale.rs                            |   29 +-
+ rust/src/locale/en-US.ftl                     |   32 +-
+ rust/src/locale/es-MX.ftl                     |   34 +-
+ rust/src/locale/ja-JP.ftl                     |   33 +-
+ rust/src/locale/ko-KR.ftl                     |   33 +-
+ rust/src/locale/pt-BR.ftl                     |   33 +
+ rust/src/locale/ru-RU.ftl                     |   33 +-
+ rust/src/locale/tests.rs                      |  210 ++
+ rust/src/locale/tr-TR.ftl                     |   30 +
+ rust/src/locale/uk-UA.ftl                     |   33 +
+ rust/src/locale/zh-CN.ftl                     |   33 +-
+ rust/src/locale/zh-TW.ftl                     |   33 +-
+ rust/src/settings.rs                          |  135 +-
+ rust/src/settings/preferences_document.rs     |   37 +
+ rust/src/settings/raw.rs                      |   54 +
  rust/src/settings/tests.rs                    |  114 +
- 45 files changed, 5144 insertions(+), 1190 deletions(-)
+ 45 files changed, 5059 insertions(+), 1324 deletions(-)
 
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/bootstrap_state.json b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/bootstrap_state.json
-index 8bad2e9625ab..2a579b04f4c4 100644
+index 0923a7dbd578..e6e69678acfc 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/bootstrap_state.json
 +++ b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/bootstrap_state.json
-@@ -132,6 +132,19 @@
+@@ -134,6 +134,18 @@
      "floatBarShowResetInline": false,
      "floatBarShowCost": false,
      "floatBarShowWeekly": false,
@@ -75,15 +76,14 @@ index 8bad2e9625ab..2a579b04f4c4 100644
 +    "floatBarPaceTextColor": false,
 +    "floatBarPaceTimeDelta": false,
 +    "floatBarShowRemaining": false,
-+    "floatBarFollowProviderOrder": false,
+     "floatBarUseProviderOrder": false,
      "promoteTrayIcon": false,
      "claudeDailyRoutinesUsageVisible": false,
-     "claudeAllowReadingClaudeCodeCredentials": false,
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/settings_snapshot_empty.json b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/settings_snapshot_empty.json
-index 98b1a8496137..dbb2f2cefa1d 100644
+index 1f8dd82b72ec..3d690d1c7b9c 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/settings_snapshot_empty.json
 +++ b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/settings_snapshot_empty.json
-@@ -114,6 +114,19 @@
+@@ -116,6 +116,18 @@
    "floatBarShowResetInline": false,
    "floatBarShowCost": false,
    "floatBarShowWeekly": false,
@@ -99,15 +99,14 @@ index 98b1a8496137..dbb2f2cefa1d 100644
 +  "floatBarPaceTextColor": false,
 +  "floatBarPaceTimeDelta": false,
 +  "floatBarShowRemaining": false,
-+  "floatBarFollowProviderOrder": false,
+   "floatBarUseProviderOrder": false,
    "promoteTrayIcon": false,
    "claudeDailyRoutinesUsageVisible": false,
-   "claudeAllowReadingClaudeCodeCredentials": false,
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/settings_snapshot_full.json b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/settings_snapshot_full.json
-index 347c7e0d470a..231aabaa723e 100644
+index ee994d0e5838..60f2da9d94e4 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/settings_snapshot_full.json
 +++ b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/settings_snapshot_full.json
-@@ -155,6 +155,21 @@
+@@ -157,6 +157,20 @@
    "floatBarShowResetInline": true,
    "floatBarShowCost": true,
    "floatBarShowWeekly": true,
@@ -125,15 +124,14 @@ index 347c7e0d470a..231aabaa723e 100644
 +  "floatBarPaceTextColor": true,
 +  "floatBarPaceTimeDelta": true,
 +  "floatBarShowRemaining": true,
-+  "floatBarFollowProviderOrder": true,
+   "floatBarUseProviderOrder": true,
    "promoteTrayIcon": true,
    "claudeDailyRoutinesUsageVisible": true,
-   "claudeAllowReadingClaudeCodeCredentials": true,
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/settings_update_full.json b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/settings_update_full.json
-index 61d2c4e158b1..9329eb6e2b74 100644
+index 3a87f295a144..4ba834050c9d 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/settings_update_full.json
 +++ b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/settings_update_full.json
-@@ -142,6 +142,8 @@
+@@ -147,6 +147,8 @@
    },
    "floatBarEnabled": true,
    "floatBarOpacity": 85,
@@ -142,7 +140,7 @@ index 61d2c4e158b1..9329eb6e2b74 100644
    "floatBarScale": 120,
    "floatBarOrientation": "vertical",
    "floatBarStyle": "taskbar",
-@@ -151,8 +153,21 @@
+@@ -156,8 +158,20 @@
    ],
    "floatBarDarkText": true,
    "floatBarShowResetInline": true,
@@ -160,15 +158,14 @@ index 61d2c4e158b1..9329eb6e2b74 100644
 +  "floatBarPaceTextColor": true,
 +  "floatBarPaceTimeDelta": true,
 +  "floatBarShowRemaining": true,
-+  "floatBarFollowProviderOrder": true,
+   "floatBarUseProviderOrder": true,
    "promoteTrayIcon": true,
    "claudeDailyRoutinesUsageVisible": true,
-   "alibabaTokenPlanRegion": "intl",
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge/settings_snapshot.rs b/apps/desktop-tauri/src-tauri/src/commands/bridge/settings_snapshot.rs
-index 926f6268fe4b..d662ffcf10c3 100644
+index dc504294c835..ba0ecccdb2e1 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge/settings_snapshot.rs
 +++ b/apps/desktop-tauri/src-tauri/src/commands/bridge/settings_snapshot.rs
-@@ -184,6 +184,23 @@ pub struct SettingsSnapshot {
+@@ -186,6 +186,22 @@ pub struct SettingsSnapshot {
      float_bar_show_reset_inline: bool,
      float_bar_show_cost: bool,
      float_bar_show_weekly: bool,
@@ -188,11 +185,10 @@ index 926f6268fe4b..d662ffcf10c3 100644
 +    float_bar_pace_text_color: bool,
 +    float_bar_pace_time_delta: bool,
 +    float_bar_show_remaining: bool,
-+    float_bar_follow_provider_order: bool,
+     float_bar_use_provider_order: bool,
      promote_tray_icon: bool,
      claude_daily_routines_usage_visible: bool,
-     claude_allow_reading_claude_code_credentials: bool,
-@@ -388,6 +405,19 @@ impl From<Settings> for SettingsSnapshot {
+@@ -394,6 +410,18 @@ impl From<Settings> for SettingsSnapshot {
              float_bar_show_reset_inline: settings.float_bar_show_reset_inline,
              float_bar_show_cost: settings.float_bar_show_cost,
              float_bar_show_weekly: settings.float_bar_show_weekly,
@@ -208,15 +204,14 @@ index 926f6268fe4b..d662ffcf10c3 100644
 +            float_bar_pace_text_color: settings.float_bar_pace_text_color,
 +            float_bar_pace_time_delta: settings.float_bar_pace_time_delta,
 +            float_bar_show_remaining: settings.float_bar_show_remaining,
-+            float_bar_follow_provider_order: settings.float_bar_follow_provider_order,
+             float_bar_use_provider_order: settings.float_bar_use_provider_order,
              promote_tray_icon: settings.promote_tray_icon,
              claude_daily_routines_usage_visible: settings.claude_daily_routines_usage_visible,
-             claude_allow_reading_claude_code_credentials: settings
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge/settings_snapshot/wire_shape_tests.rs b/apps/desktop-tauri/src-tauri/src/commands/bridge/settings_snapshot/wire_shape_tests.rs
-index 47448ef54828..b8ce71d59610 100644
+index bd23fdbe8f7b..8866ac30e36c 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge/settings_snapshot/wire_shape_tests.rs
 +++ b/apps/desktop-tauri/src-tauri/src/commands/bridge/settings_snapshot/wire_shape_tests.rs
-@@ -161,6 +161,19 @@ fn full_snapshot() -> SettingsSnapshot {
+@@ -163,6 +163,18 @@ fn full_snapshot() -> SettingsSnapshot {
          float_bar_show_reset_inline: true,
          float_bar_show_cost: true,
          float_bar_show_weekly: true,
@@ -232,11 +227,10 @@ index 47448ef54828..b8ce71d59610 100644
 +        float_bar_pace_text_color: true,
 +        float_bar_pace_time_delta: true,
 +        float_bar_show_remaining: true,
-+        float_bar_follow_provider_order: true,
+         float_bar_use_provider_order: true,
          promote_tray_icon: true,
          claude_daily_routines_usage_visible: true,
-         claude_allow_reading_claude_code_credentials: true,
-@@ -287,6 +300,19 @@ fn empty_snapshot() -> SettingsSnapshot {
+@@ -292,6 +304,18 @@ fn empty_snapshot() -> SettingsSnapshot {
          float_bar_show_reset_inline: false,
          float_bar_show_cost: false,
          float_bar_show_weekly: false,
@@ -252,16 +246,15 @@ index 47448ef54828..b8ce71d59610 100644
 +        float_bar_pace_text_color: false,
 +        float_bar_pace_time_delta: false,
 +        float_bar_show_remaining: false,
-+        float_bar_follow_provider_order: false,
+         float_bar_use_provider_order: false,
          promote_tray_icon: false,
          claude_daily_routines_usage_visible: false,
-         claude_allow_reading_claude_code_credentials: false,
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/settings.rs b/apps/desktop-tauri/src-tauri/src/commands/settings.rs
-index 891d496a350c..05991d9bc71c 100644
+index 3002b05af80f..c3804caa8793 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/settings.rs
 +++ b/apps/desktop-tauri/src-tauri/src/commands/settings.rs
-@@ -124,6 +124,8 @@ pub struct SettingsUpdate {
-     pub provider_hidden_usage_item_ids: Option<std::collections::HashMap<String, Vec<String>>>,
+@@ -128,6 +128,8 @@ pub struct SettingsUpdate {
+     pub provider_accent_colors: Option<std::collections::HashMap<String, Option<String>>>,
      pub float_bar_enabled: Option<bool>,
      pub float_bar_opacity: Option<u8>,
 +    pub float_bar_background_color: Option<String>,
@@ -269,7 +262,7 @@ index 891d496a350c..05991d9bc71c 100644
      pub float_bar_scale: Option<u8>,
      pub float_bar_orientation: Option<String>,
      pub float_bar_style: Option<String>,
-@@ -131,8 +133,19 @@ pub struct SettingsUpdate {
+@@ -135,8 +137,18 @@ pub struct SettingsUpdate {
      pub float_bar_provider_ids: Option<Vec<String>>,
      pub float_bar_dark_text: Option<bool>,
      pub float_bar_show_reset_inline: Option<bool>,
@@ -285,11 +278,10 @@ index 891d496a350c..05991d9bc71c 100644
 +    pub float_bar_pace_text_color: Option<bool>,
 +    pub float_bar_pace_time_delta: Option<bool>,
 +    pub float_bar_show_remaining: Option<bool>,
-+    pub float_bar_follow_provider_order: Option<bool>,
+     pub float_bar_use_provider_order: Option<bool>,
      pub promote_tray_icon: Option<bool>,
      pub claude_daily_routines_usage_visible: Option<bool>,
-     pub alibaba_token_plan_region: Option<String>,
-@@ -185,6 +198,15 @@ impl SettingsUpdate {
+@@ -190,6 +202,15 @@ impl SettingsUpdate {
              || self.show_as_used.is_some()
              || self.reset_time_relative.is_some()
              || self.show_reset_when_exhausted.is_some()
@@ -301,11 +293,11 @@ index 891d496a350c..05991d9bc71c 100644
 +            || self.float_bar_pace_text_color.is_some()
 +            || self.float_bar_pace_time_delta.is_some()
 +            || self.float_bar_show_remaining.is_some()
-+            || self.float_bar_follow_provider_order.is_some()
++            || self.float_bar_use_provider_order.is_some()
      }
  
      fn rebuilds_tray_menu(&self) -> bool {
-@@ -671,6 +693,8 @@ impl SettingsUpdate {
+@@ -686,6 +707,8 @@ impl SettingsUpdate {
          crate::floatbar::SettingsPatch {
              enabled: self.float_bar_enabled,
              opacity: self.float_bar_opacity,
@@ -314,7 +306,7 @@ index 891d496a350c..05991d9bc71c 100644
              scale: self.float_bar_scale,
              orientation: self.float_bar_orientation.clone(),
              style: self.float_bar_style.clone(),
-@@ -678,8 +702,19 @@ impl SettingsUpdate {
+@@ -693,8 +716,18 @@ impl SettingsUpdate {
              provider_ids: self.float_bar_provider_ids.clone(),
              dark_text: self.float_bar_dark_text,
              show_reset_inline: self.float_bar_show_reset_inline,
@@ -330,32 +322,118 @@ index 891d496a350c..05991d9bc71c 100644
 +            pace_text_color: self.float_bar_pace_text_color,
 +            pace_time_delta: self.float_bar_pace_time_delta,
 +            show_remaining: self.float_bar_show_remaining,
-+            follow_provider_order: self.float_bar_follow_provider_order,
+             use_provider_order: self.float_bar_use_provider_order,
          }
      }
- 
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/settings/tests.rs b/apps/desktop-tauri/src-tauri/src/commands/settings/tests.rs
-index 86ddf082179e..d52217b78178 100644
+index ee04ff010c88..868fab0692b7 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/settings/tests.rs
 +++ b/apps/desktop-tauri/src-tauri/src/commands/settings/tests.rs
-@@ -820,3 +820,91 @@ fn limit_reset_toggle_travels_through_patch_and_snapshot() {
-     assert!(settings.limit_reset_notifications_enabled);
+@@ -821,113 +821,90 @@ fn limit_reset_toggle_travels_through_patch_and_snapshot() {
      assert_eq!(snapshot(&settings), serde_json::Value::Bool(true));
  }
-+
+ 
 +/// Personal: per-provider metric preferences and every Float Bar appearance
 +/// setting must repaint the overlay.
-+#[test]
+ #[test]
+-fn codex_reset_credit_expiry_toggle_travels_through_patch_and_snapshot() {
+-    let snapshot = |settings: &Settings| {
+-        serde_json::to_value(super::super::bridge::SettingsSnapshot::from(
+-            settings.clone(),
+-        ))
+-        .unwrap()["codexResetCreditExpiryNotificationsEnabled"]
+-            .clone()
+-    };
+-    let mut settings = Settings::default();
+-    assert_eq!(snapshot(&settings), serde_json::Value::Bool(true));
+-
+-    serde_json::from_str::<SettingsUpdate>(
+-        r#"{"codexResetCreditExpiryNotificationsEnabled":false}"#,
+-    )
+-    .unwrap()
+-    .apply_to(&mut settings)
+-    .unwrap();
+-    assert!(!settings.codex_reset_credit_expiry_notifications_enabled);
+-    assert_eq!(snapshot(&settings), serde_json::Value::Bool(false));
+-}
+-
+-#[test]
+-fn upcoming_reset_toggle_round_trips() {
+-    let snapshot = |settings: &Settings| {
+-        serde_json::to_value(super::super::bridge::SettingsSnapshot::from(
+-            settings.clone(),
+-        ))
+-        .unwrap()["upcomingResetNotificationsEnabled"]
+-            .clone()
+-    };
+-    let mut settings = Settings::default();
+-    assert_eq!(snapshot(&settings), serde_json::Value::Bool(false));
+-
+-    serde_json::from_str::<SettingsUpdate>(r#"{"upcomingResetNotificationsEnabled":true}"#)
+-        .unwrap()
+-        .apply_to(&mut settings)
+-        .unwrap();
+-    assert!(settings.upcoming_reset_notifications_enabled);
+-    assert_eq!(snapshot(&settings), serde_json::Value::Bool(true));
+-}
+-
+-#[test]
+-fn provider_accent_color_patch_stores_then_clears_override() {
+-    let mut settings = Settings::default();
+-    serde_json::from_str::<SettingsUpdate>(r##"{"providerAccentColors":{"codex":"#3B82F6"}}"##)
+-        .unwrap()
+-        .apply_to(&mut settings)
+-        .unwrap();
+-    assert_eq!(
+-        settings.accent_color(codexbar::core::ProviderId::Codex),
+-        Some("#3B82F6")
+-    );
+-    let snapshot = |settings: &Settings| {
+-        serde_json::to_value(super::super::bridge::SettingsSnapshot::from(
+-            settings.clone(),
+-        ))
+-        .unwrap()["providerAccentColors"]
+-            .clone()
+-    };
+-    assert_eq!(
+-        snapshot(&settings),
+-        serde_json::json!({ "codex": "#3B82F6" })
+-    );
+-
+-    serde_json::from_str::<SettingsUpdate>(r#"{"providerAccentColors":{"codex":null}}"#)
+-        .unwrap()
+-        .apply_to(&mut settings)
+-        .unwrap();
+-    assert_eq!(
+-        settings.accent_color(codexbar::core::ProviderId::Codex),
+-        None
+-    );
+-    assert_eq!(snapshot(&settings), serde_json::json!({}));
+-}
+-
+-#[test]
+-fn provider_accent_color_patch_rejects_malformed_hex_and_keeps_stored_color() {
+-    let mut settings = Settings::default();
+-    let codex = codexbar::core::ProviderId::Codex;
+-    settings.set_accent_color(codex, Some("#112233"));
+-    for bad in ["red", "#12345", "#1234567", "#GGGGGG", "3B82F6", "#12345é"] {
 +fn provider_metric_changes_notify_the_float_bar() {
 +    assert!(
-+        SettingsUpdate {
+         SettingsUpdate {
+-            provider_accent_colors: Some(std::collections::HashMap::from([(
+-                "codex".to_string(),
+-                Some(bad.to_string()),
+-            )])),
 +            provider_metrics: Some(
 +                [("antigravity".to_string(), "session".to_string())]
 +                    .into_iter()
 +                    .collect(),
 +            ),
-+            ..Default::default()
-+        }
+             ..Default::default()
+         }
+-        .apply_to(&mut settings)
+-        .unwrap();
+-        assert_eq!(settings.accent_color(codex), Some("#112233"), "input {bad}");
 +        .notifies_float_bar()
 +    );
 +    for update in [
@@ -372,7 +450,7 @@ index 86ddf082179e..d52217b78178 100644
 +            ..Default::default()
 +        },
 +        SettingsUpdate {
-+            float_bar_follow_provider_order: Some(true),
++            float_bar_use_provider_order: Some(true),
 +            ..Default::default()
 +        },
 +        SettingsUpdate {
@@ -385,10 +463,23 @@ index 86ddf082179e..d52217b78178 100644
 +        },
 +    ] {
 +        assert!(update.notifies_float_bar());
-+    }
-+}
-+
-+#[test]
+     }
+ }
+ 
+ #[test]
+-fn provider_accent_color_patch_ignores_unknown_provider() {
+-    let mut settings = Settings::default();
+-    serde_json::from_str::<SettingsUpdate>(
+-        r##"{"providerAccentColors":{"not-a-provider":"#3B82F6"}}"##,
+-    )
+-    .unwrap()
+-    .apply_to(&mut settings)
+-    .unwrap();
+-    let snapshot = serde_json::to_value(super::super::bridge::SettingsSnapshot::from(
+-        settings.clone(),
+-    ))
+-    .unwrap();
+-    assert_eq!(snapshot["providerAccentColors"], serde_json::json!({}));
 +fn settings_snapshot_carries_every_personal_float_bar_field() {
 +    // The Float Bar settings UI reads these keys straight off the snapshot, so
 +    // a dropped field renders as `undefined` (for example "(undefined%)" in
@@ -406,7 +497,7 @@ index 86ddf082179e..d52217b78178 100644
 +        float_bar_pace_text_color: true,
 +        float_bar_pace_time_delta: true,
 +        float_bar_show_remaining: true,
-+        float_bar_follow_provider_order: true,
++        float_bar_use_provider_order: true,
 +        ..Settings::default()
 +    };
 +
@@ -428,10 +519,10 @@ index 86ddf082179e..d52217b78178 100644
 +    assert_eq!(snapshot["floatBarPaceTextColor"], true);
 +    assert_eq!(snapshot["floatBarPaceTimeDelta"], true);
 +    assert_eq!(snapshot["floatBarShowRemaining"], true);
-+    assert_eq!(snapshot["floatBarFollowProviderOrder"], true);
-+}
++    assert_eq!(snapshot["floatBarUseProviderOrder"], true);
+ }
 diff --git a/apps/desktop-tauri/src-tauri/src/floatbar/mod.rs b/apps/desktop-tauri/src-tauri/src/floatbar/mod.rs
-index 21c871721784..fa188d7d8dd2 100644
+index ee7c14acc171..d78fef8e2bd8 100644
 --- a/apps/desktop-tauri/src-tauri/src/floatbar/mod.rs
 +++ b/apps/desktop-tauri/src-tauri/src/floatbar/mod.rs
 @@ -106,13 +106,15 @@ pub fn apply_state(app: &tauri::AppHandle, settings: &Settings) {
@@ -451,7 +542,7 @@ index 21c871721784..fa188d7d8dd2 100644
      pub scale: Option<u8>,
      pub orientation: Option<String>,
      pub style: Option<String>,
-@@ -120,14 +122,27 @@ pub struct SettingsPatch {
+@@ -120,8 +122,18 @@ pub struct SettingsPatch {
      pub provider_ids: Option<Vec<String>>,
      pub dark_text: Option<bool>,
      pub show_reset_inline: Option<bool>,
@@ -467,10 +558,10 @@ index 21c871721784..fa188d7d8dd2 100644
 +    pub pace_text_color: Option<bool>,
 +    pub pace_time_delta: Option<bool>,
 +    pub show_remaining: Option<bool>,
-+    pub follow_provider_order: Option<bool>,
+     pub use_provider_order: Option<bool>,
  }
  
- impl SettingsPatch {
+@@ -129,6 +141,8 @@ impl SettingsPatch {
      pub fn is_empty(&self) -> bool {
          self.enabled.is_none()
              && self.opacity.is_none()
@@ -479,7 +570,7 @@ index 21c871721784..fa188d7d8dd2 100644
              && self.scale.is_none()
              && self.orientation.is_none()
              && self.style.is_none()
-@@ -135,8 +150,19 @@ impl SettingsPatch {
+@@ -136,8 +150,18 @@ impl SettingsPatch {
              && self.provider_ids.is_none()
              && self.dark_text.is_none()
              && self.show_reset_inline.is_none()
@@ -495,11 +586,10 @@ index 21c871721784..fa188d7d8dd2 100644
 +            && self.pace_text_color.is_none()
 +            && self.pace_time_delta.is_none()
 +            && self.show_remaining.is_none()
-+            && self.follow_provider_order.is_none()
+             && self.use_provider_order.is_none()
      }
  
-     /// Apply this patch to a mutable `Settings`. Values are clamped and
-@@ -148,6 +174,14 @@ impl SettingsPatch {
+@@ -150,6 +174,14 @@ impl SettingsPatch {
          if let Some(v) = self.opacity {
              settings.float_bar_opacity = codexbar::settings::clamp_float_bar_opacity(v);
          }
@@ -514,7 +604,7 @@ index 21c871721784..fa188d7d8dd2 100644
          if let Some(v) = self.scale {
              settings.float_bar_scale = codexbar::settings::clamp_float_bar_scale(v);
          }
-@@ -169,12 +203,46 @@ impl SettingsPatch {
+@@ -171,12 +203,43 @@ impl SettingsPatch {
          if let Some(v) = self.show_reset_inline {
              settings.float_bar_show_reset_inline = v;
          }
@@ -555,13 +645,10 @@ index 21c871721784..fa188d7d8dd2 100644
 +        if let Some(v) = self.show_remaining {
 +            settings.float_bar_show_remaining = v;
 +        }
-+        if let Some(v) = self.follow_provider_order {
-+            settings.float_bar_follow_provider_order = v;
-+        }
-     }
- }
- 
-@@ -218,6 +286,9 @@ mod tests {
+         if let Some(v) = self.use_provider_order {
+             settings.float_bar_use_provider_order = v;
+         }
+@@ -223,6 +286,9 @@ mod tests {
              float_bar_style: "floating".into(),
              float_bar_dark_text: false,
              float_bar_show_reset_inline: false,
@@ -571,27 +658,29 @@ index 21c871721784..fa188d7d8dd2 100644
              ..Settings::default()
          };
  
-@@ -229,6 +300,9 @@ mod tests {
+@@ -234,7 +300,9 @@ mod tests {
              dark_text: Some(true),
              show_reset_inline: Some(true),
              show_weekly: Some(true),
+-            use_provider_order: Some(true),
 +            hide_percent_when_exhausted: Some(true),
 +            exhausted_clock_time: Some(true),
 +            exhausted_weekday_time: Some(true),
              ..SettingsPatch::default()
          };
          patch.apply(&mut s);
-@@ -239,6 +313,9 @@ mod tests {
+@@ -245,7 +313,9 @@ mod tests {
          assert!(s.float_bar_dark_text);
          assert!(s.float_bar_show_reset_inline);
          assert!(s.float_bar_show_weekly);
+-        assert!(s.float_bar_use_provider_order);
 +        assert!(s.float_bar_hide_percent_when_exhausted);
 +        assert!(s.float_bar_exhausted_clock_time);
 +        assert!(s.float_bar_exhausted_weekday_time);
          // Orientation untouched by the patch.
          assert_eq!(s.float_bar_orientation, "horizontal");
      }
-@@ -260,6 +337,78 @@ mod tests {
+@@ -267,6 +337,78 @@ mod tests {
          assert_eq!(s.float_bar_style, "floating");
      }
  
@@ -652,17 +741,17 @@ index 21c871721784..fa188d7d8dd2 100644
 +    }
 +
 +    #[test]
-+    fn follow_provider_order_patch_is_not_empty_and_writes_only_that_field() {
++    fn use_provider_order_patch_is_not_empty_and_writes_only_that_field() {
 +        let patch = SettingsPatch {
-+            follow_provider_order: Some(true),
++            use_provider_order: Some(true),
 +            ..SettingsPatch::default()
 +        };
 +        assert!(!patch.is_empty());
 +
 +        let mut s = Settings::default();
-+        assert!(!s.float_bar_follow_provider_order);
++        assert!(!s.float_bar_use_provider_order);
 +        patch.apply(&mut s);
-+        assert!(s.float_bar_follow_provider_order);
++        assert!(s.float_bar_use_provider_order);
 +        // The neighbouring display flag is untouched by the patch.
 +        assert!(!s.float_bar_show_remaining);
 +    }
@@ -670,7 +759,7 @@ index 21c871721784..fa188d7d8dd2 100644
      #[test]
      fn empty_patch_leaves_settings_unchanged() {
          let original = Settings::default();
-@@ -275,5 +424,25 @@ mod tests {
+@@ -282,5 +424,25 @@ mod tests {
              s.float_bar_show_reset_inline,
              original.float_bar_show_reset_inline
          );
@@ -697,7 +786,7 @@ index 21c871721784..fa188d7d8dd2 100644
      }
  }
 diff --git a/apps/desktop-tauri/src/App.test.tsx b/apps/desktop-tauri/src/App.test.tsx
-index 279b033459a5..e5327c00f004 100644
+index c436e21da17a..014598e0d152 100644
 --- a/apps/desktop-tauri/src/App.test.tsx
 +++ b/apps/desktop-tauri/src/App.test.tsx
 @@ -104,6 +104,10 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
@@ -707,7 +796,7 @@ index 279b033459a5..e5327c00f004 100644
 +    floatBarBatteryStyle: false,
 +    floatBarBatterySlots: [],
 +    floatBarShowRemaining: false,
-+    floatBarFollowProviderOrder: false,
++    floatBarUseProviderOrder: false,
      showAllTokenAccountsInMenu: false,
      enableAnimations: true,
      resetTimeRelative: true,
@@ -720,7 +809,7 @@ index 279b033459a5..e5327c00f004 100644
      floatBarScale: 100,
      floatBarOrientation: "horizontal",
      floatBarStyle: "floating",
-@@ -144,6 +150,9 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
+@@ -144,9 +150,11 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
      floatBarProviderIds: [],
      floatBarDarkText: false,
      floatBarShowResetInline: false,
@@ -729,7 +818,10 @@ index 279b033459a5..e5327c00f004 100644
 +    floatBarExhaustedWeekdayTime: false,
      floatBarShowCost: false,
      floatBarShowWeekly: false,
+-    floatBarUseProviderOrder: false,
      claudeDailyRoutinesUsageVisible: true,
+     claudeAllowReadingClaudeCodeCredentials: false,
+     alibabaTokenPlanRegion: "cn",
 diff --git a/apps/desktop-tauri/src/components/FormControls.tsx b/apps/desktop-tauri/src/components/FormControls.tsx
 index c90d49efc6b2..6c1119a6d5cf 100644
 --- a/apps/desktop-tauri/src/components/FormControls.tsx
@@ -1050,7 +1142,7 @@ index bf021aeb1ab9..3c96b33da9a4 100644
  }
  .floatbar--floating.floatbar--light-bg .floatbar__handle {
 diff --git a/apps/desktop-tauri/src/floatbar/FloatBar.test.tsx b/apps/desktop-tauri/src/floatbar/FloatBar.test.tsx
-index 5daa4ab52463..3cc284e5bdaf 100644
+index 7551d63dec41..241085e1dfbe 100644
 --- a/apps/desktop-tauri/src/floatbar/FloatBar.test.tsx
 +++ b/apps/desktop-tauri/src/floatbar/FloatBar.test.tsx
 @@ -1,5 +1,21 @@
@@ -1314,7 +1406,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
      floatBarScale: 100,
      floatBarOrientation: "horizontal",
      floatBarStyle: "floating",
-@@ -226,14 +233,13 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
+@@ -226,15 +233,13 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
      floatBarProviderIds: [],
      floatBarDarkText: false,
      floatBarShowResetInline: false,
@@ -1323,6 +1415,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +    floatBarExhaustedWeekdayTime: false,
      floatBarShowCost: false,
 -    floatBarShowWeekly: false,
+-    floatBarUseProviderOrder: false,
      claudeDailyRoutinesUsageVisible: true,
 -    claudeAllowReadingClaudeCodeCredentials: false,
      alibabaTokenPlanRegion: "cn",
@@ -1332,7 +1425,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
      ...overrides,
    });
  }
-@@ -254,7 +260,15 @@ function renderFloatBar(state: BootstrapState) {
+@@ -255,7 +260,15 @@ function renderFloatBar(state: BootstrapState) {
    );
  }
  
@@ -1348,7 +1441,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
    beforeEach(() => {
      vi.clearAllMocks();
      tauriMocks.refreshProviders.mockResolvedValue(undefined);
-@@ -262,24 +276,31 @@ describe("FloatBar", () => {
+@@ -263,25 +276,31 @@ describe("FloatBar", () => {
      tauriMocks.getProviderLocalUsageSummary.mockResolvedValue(null);
      tauriMocks.getLocaleStrings.mockResolvedValue(
        buildBundle({
@@ -1387,11 +1480,12 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +        FloatBarThirtyDayShort: "30d",
          FloatBarNoProviders: "No providers",
          FloatBarRemainingSuffix: "remaining",
+-        PanelLeftSuffix: "left",
 +        FloatBarAgyRunNeeded: "Start agy",
        }),
      );
      eventMocks.listen.mockResolvedValue(() => {});
-@@ -303,581 +324,858 @@ describe("FloatBar", () => {
+@@ -305,601 +324,858 @@ describe("FloatBar", () => {
      const titles = Array.from(container.querySelectorAll(".floatbar__pill")).map(
        (el) => el.getAttribute("title") ?? "",
      );
@@ -1403,33 +1497,28 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +    expect(titles[1]).toMatch(/Claude: 5h: 20% used\nUpdated/);
    });
  
--  it("uses the selected session window when a weekly window is available", async () => {
+-  it("keeps the provider order instead of sorting by usage when enabled", async () => {
 +  it("exposes the float bar and each provider pill as named semantic groups", async () => {
      tauriMocks.getCachedProviders.mockResolvedValue([
--      snapshot("claude", "Claude", 20, { secondary: { used: 90 } }),
-+      snapshot("claude", "Claude", 20),
+-      snapshot("codex", "Codex", 75),
+       snapshot("claude", "Claude", 20),
 +      snapshot("codex", "Codex", 75),
      ]);
--    tauriMocks.getSettingsSnapshot.mockResolvedValue(
--      settings({ providerMetrics: { claude: "session" } }),
--    );
+-    const overrides = { floatBarUseProviderOrder: true, providerOrder: ["claude", "codex"] };
+-    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings(overrides));
 +    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
- 
--    const { container } = renderFloatBar(
--      bootstrap({ providerMetrics: { claude: "session" } }),
--    );
++
 +    renderFloatBar(bootstrap());
 +
 +    // The outer bar is a group named by the app label, not a button.
 +    const bar = await screen.findByRole("group", { name: "AppName" });
 +    expect(bar).not.toBeNull();
 +    expect(screen.queryByRole("button", { name: "AppName" })).toBeNull();
-+
+ 
+-    const { container } = renderFloatBar(bootstrap(overrides));
 +    // Each provider pill is a semantically exposed named group.
      await waitFor(() => {
--      expect(container.querySelector(".floatbar__pill")?.getAttribute("title")).toContain(
--        "Claude: 20% used",
--      );
+-      expect(container.querySelectorAll(".floatbar__pill").length).toBe(2);
 +      const codex = screen.getByRole("group", {
 +        name: /Codex: 5h: 75% used\nUpdated/,
 +      });
@@ -1439,9 +1528,15 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +      expect(codex).not.toBeNull();
 +      expect(claude).not.toBeNull();
      });
+-
+-    const titles = Array.from(container.querySelectorAll(".floatbar__pill")).map(
+-      (el) => el.getAttribute("title") ?? "",
+-    );
+-    expect(titles[0]).toMatch(/Claude: 20% used/);
+-    expect(titles[1]).toMatch(/Codex: 75% used/);
    });
  
--  it("uses the selected weekly window in the floating bar", async () => {
+-  it("uses the selected session window when a weekly window is available", async () => {
 +  // A cadence-less provider: every canonical window has no recognizable
 +  // cadence, so the three fixed slots stay empty and the fallback applies.
 +  // Defaults supply non-cadence windows; pass explicit null to omit one.
@@ -1539,15 +1634,11 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +
 +  it("prefers provider.primaryLabel for the session fallback label", async () => {
      tauriMocks.getCachedProviders.mockResolvedValue([
--      snapshot("codex", "Codex", 0, {
--        informational: true,
--        secondary: { used: 37 },
--        selected: { used: 37 },
--      }),
+-      snapshot("claude", "Claude", 20, { secondary: { used: 90 } }),
 +      cadenceless("claude", "Claude", { primaryLabel: "Claude" }),
      ]);
      tauriMocks.getSettingsSnapshot.mockResolvedValue(
--      settings({ providerMetrics: { codex: "weekly" } }),
+-      settings({ providerMetrics: { claude: "session" } }),
 +      settings({
 +        enabledProviders: ["claude"],
 +        providerMetrics: { claude: "session" },
@@ -1555,7 +1646,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
      );
  
      const { container } = renderFloatBar(
--      bootstrap({ providerMetrics: { codex: "weekly" } }),
+-      bootstrap({ providerMetrics: { claude: "session" } }),
 +      bootstrap({
 +        enabledProviders: ["claude"],
 +        providerMetrics: { claude: "session" },
@@ -1563,7 +1654,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
      );
      await waitFor(() => {
 -      expect(container.querySelector(".floatbar__pill")?.getAttribute("title")).toContain(
--        "Codex: 37% used",
+-        "Claude: 20% used",
 -      );
 +      const pill = container.querySelector(".floatbar__pill");
 +      expect(pill?.getAttribute("aria-label")).toContain("Claude: Claude: 10% used");
@@ -1572,8 +1663,44 @@ index 5daa4ab52463..3cc284e5bdaf 100644
      });
    });
  
--  it("uses a real secondary window when the primary window is informational", async () => {
+-  it("uses the selected weekly window in the floating bar", async () => {
 +  it("prefers provider.secondaryLabel for the weekly fallback label", async () => {
+     tauriMocks.getCachedProviders.mockResolvedValue([
+-      snapshot("codex", "Codex", 0, {
+-        informational: true,
+-        secondary: { used: 37 },
+-        selected: { used: 37 },
+-      }),
++      cadenceless("gemini", "Gemini", { secondaryLabel: "Gemini Pro" }),
+     ]);
+     tauriMocks.getSettingsSnapshot.mockResolvedValue(
+-      settings({ providerMetrics: { codex: "weekly" } }),
++      settings({
++        enabledProviders: ["gemini"],
++        providerMetrics: { gemini: "weekly" },
++      }),
+     );
+ 
+     const { container } = renderFloatBar(
+-      bootstrap({ providerMetrics: { codex: "weekly" } }),
++      bootstrap({
++        enabledProviders: ["gemini"],
++        providerMetrics: { gemini: "weekly" },
++      }),
+     );
+     await waitFor(() => {
+-      expect(container.querySelector(".floatbar__pill")?.getAttribute("title")).toContain(
+-        "Codex: 37% used",
+-      );
++      const pill = container.querySelector(".floatbar__pill");
++      expect(pill?.getAttribute("aria-label")).toContain("Gemini: Gemini Pro: 35% used");
++      // The generic "Weekly" label is NOT used.
++      expect(pill?.getAttribute("aria-label")).not.toContain("ProviderWeeklyLabel");
+     });
+   });
+ 
+-  it("uses a real secondary window when the primary window is informational", async () => {
++  it("ignores the preference when a provider has recognized cadences", async () => {
      tauriMocks.getCachedProviders.mockResolvedValue([
 -      snapshot("claude", "Claude", 10, {
 -        informational: true,
@@ -1582,41 +1709,6 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 -          resetsAt: null,
 -          resetDescription: "Resets in 2 hours",
 -        },
--      }),
-+      cadenceless("gemini", "Gemini", { secondaryLabel: "Gemini Pro" }),
-     ]);
-     tauriMocks.getSettingsSnapshot.mockResolvedValue(
--      settings({ floatBarShowResetInline: true }),
-+      settings({
-+        enabledProviders: ["gemini"],
-+        providerMetrics: { gemini: "weekly" },
-+      }),
-     );
- 
--    const { container } = renderFloatBar(bootstrap({ floatBarShowResetInline: true }));
-+    const { container } = renderFloatBar(
-+      bootstrap({
-+        enabledProviders: ["gemini"],
-+        providerMetrics: { gemini: "weekly" },
-+      }),
-+    );
-     await waitFor(() => {
-       const pill = container.querySelector(".floatbar__pill");
--      expect(pill?.getAttribute("title")).toContain("Claude: 80% used\nResets in 2h");
--      expect(pill?.classList.contains("floatbar__pill--warn")).toBe(true);
--      expect(container.querySelector(".floatbar__reset")?.textContent).toContain("2h");
-+      expect(pill?.getAttribute("aria-label")).toContain("Gemini: Gemini Pro: 35% used");
-+      // The generic "Weekly" label is NOT used.
-+      expect(pill?.getAttribute("aria-label")).not.toContain("ProviderWeeklyLabel");
-     });
-   });
- 
--  it("never shows a detail-backed description as reset text", async () => {
-+  it("ignores the preference when a provider has recognized cadences", async () => {
-     tauriMocks.getCachedProviders.mockResolvedValue([
--      snapshot("claude", "Claude", 13, {
--        resetDescription: "34.07 EUR / 255.00 EUR · 220.93 EUR remaining",
--        descriptionIsDetail: true,
 +      snapshot("claude", "Claude", 23, {
 +        primaryWindowMinutes: 300,
 +        secondary: { used: 41, windowMinutes: 10_080 },
@@ -1632,54 +1724,54 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +    const { container } = renderFloatBar(bootstrap({ providerMetrics: { claude: "model" } }));
      await waitFor(() => {
 -      const pill = container.querySelector(".floatbar__pill");
--      expect(pill?.getAttribute("title")).toBe(
--        "Claude: 13% used\n34.07 EUR / 255.00 EUR · 220.93 EUR remaining",
--      );
--      expect(container.querySelector(".floatbar__reset")).toBeNull();
+-      expect(pill?.getAttribute("title")).toContain("Claude: 80% used\nResets in 2h");
+-      expect(pill?.classList.contains("floatbar__pill--warn")).toBe(true);
+-      expect(container.querySelector(".floatbar__reset")?.textContent).toContain("2h");
 +      expect(
 +        Array.from(container.querySelectorAll(".floatbar__metric"), (node) => node.textContent),
 +      ).toEqual(["23%", "41%", "8%"]);
      });
    });
  
--  it("keeps an informational primary window when no secondary window is available", async () => {
+-  it("never shows a detail-backed description as reset text", async () => {
 +  it("uses the fallback window for sorting and tone", async () => {
      tauriMocks.getCachedProviders.mockResolvedValue([
--      snapshot("claude", "Claude", 0, {
--        informational: true,
--        resetDescription: "No active 5h session",
+-      snapshot("claude", "Claude", 13, {
+-        resetDescription: "34.07 EUR / 255.00 EUR · 220.93 EUR remaining",
+-        descriptionIsDetail: true,
 -      }),
 +      cadenceless("antigravity", "Antigravity"),
 +      snapshot("claude", "Claude", 60),
      ]);
--    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
-+    tauriMocks.getSettingsSnapshot.mockResolvedValue(
+     tauriMocks.getSettingsSnapshot.mockResolvedValue(
+-      settings({ floatBarShowResetInline: true }),
 +      settings({ enabledProviders: ["antigravity", "claude"] }),
-+    );
+     );
  
--    const { container } = renderFloatBar(bootstrap());
+-    const { container } = renderFloatBar(bootstrap({ floatBarShowResetInline: true }));
 +    const { container } = renderFloatBar(
 +      bootstrap({ enabledProviders: ["antigravity", "claude"] }),
 +    );
      await waitFor(() => {
--      expect(container.querySelector(".floatbar__pill")?.getAttribute("title")).toBe(
--        "Claude: No active 5h session",
+-      const pill = container.querySelector(".floatbar__pill");
+-      expect(pill?.getAttribute("title")).toBe(
+-        "Claude: 13% used\n34.07 EUR / 255.00 EUR · 220.93 EUR remaining",
 +      const titles = Array.from(container.querySelectorAll(".floatbar__pill")).map(
 +        (pill) => pill.getAttribute("title"),
        );
+-      expect(container.querySelector(".floatbar__reset")).toBeNull();
 +      // antigravity peaks at 55% (modelSpecific) -> sorts below claude 60%.
 +      expect(titles[0]).toMatch(/Claude/);
 +      expect(titles[1]).toMatch(/Antigravity/);
      });
    });
  
--  it("keeps an informational primary window when the secondary window is informational", async () => {
+-  it("keeps an informational primary window when no secondary window is available", async () => {
 +  it("shows a fallback dash and critical tone on provider error", async () => {
      tauriMocks.getCachedProviders.mockResolvedValue([
 -      snapshot("claude", "Claude", 0, {
 -        informational: true,
 -        resetDescription: "No active 5h session",
--        secondary: { used: 90, informational: true, resetDescription: "Weekly unavailable" },
 -      }),
 +      cadenceless("antigravity", "Antigravity", { error: "boom" }),
      ]);
@@ -1696,7 +1788,24 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +      const metrics = Array.from(
 +        container.querySelectorAll(".floatbar__metric"),
 +        (node) => node.textContent,
-+      );
+       );
+-    });
+-  });
+-
+-  it("keeps an informational primary window when the secondary window is informational", async () => {
+-    tauriMocks.getCachedProviders.mockResolvedValue([
+-      snapshot("claude", "Claude", 0, {
+-        informational: true,
+-        resetDescription: "No active 5h session",
+-        secondary: { used: 90, informational: true, resetDescription: "Weekly unavailable" },
+-      }),
+-    ]);
+-    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
+-
+-    const { container } = renderFloatBar(bootstrap());
+-    await waitFor(() => {
+-      expect(container.querySelector(".floatbar__pill")?.getAttribute("title")).toBe(
+-        "Claude: No active 5h session",
 +      expect(metrics.some((text) => text?.includes("—"))).toBe(true);
 +      // The pill stays neutral; the displayed fallback dash metric is critical.
 +      expect(container.querySelector(".floatbar__pill")?.className).toBe("floatbar__pill");
@@ -1884,7 +1993,8 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 -      estimateNote: "Estimated from local logs",
 -      tokenCostUpdatedAtMs: 1234,
 -    });
--
++    await act(async () => vi.runOnlyPendingTimersAsync());
+ 
 -    renderFloatBar(bootstrap({ floatBarShowCost: true }));
 -
 -    await waitFor(() => {
@@ -1908,8 +2018,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 -      estimateNote: "Estimated from local logs",
 -      tokenCostUpdatedAtMs: 1234,
 -    });
-+    await act(async () => vi.runOnlyPendingTimersAsync());
- 
+-
 -    const { container } = renderFloatBar(bootstrap({ floatBarShowCost: true }));
 -
 -    await waitFor(() => {
@@ -2068,16 +2177,17 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 -    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings({ showAsUsed: false }));
 -
 -    const { container } = renderFloatBar(bootstrap({ showAsUsed: false }));
--
--    await waitFor(() => {
++    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings({ enabledProviders: ["grok"] }));
+ 
++    const { container } = renderFloatBar(bootstrap({ enabledProviders: ["grok"] }));
+     await waitFor(() => {
 -      const title = container
 -        .querySelector(".floatbar__pill")
 -        ?.getAttribute("title");
--      expect(title).toContain("Claude: 80% remaining");
+-      expect(title).toContain("Claude: 80% left");
 -    });
 -  });
-+    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings({ enabledProviders: ["grok"] }));
- 
+-
 -  it("preserves the previous percentage space when a session expires", async () => {
 -    tauriMocks.getCachedProviders.mockResolvedValue([snapshot("codex", "Codex", 100)]);
 -    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings({ enabledProviders: ["codex"] }));
@@ -2087,8 +2197,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 -    await act(async () => {
 -      updated({ payload: snapshot("codex", "Codex", 0, { errorState: "expiredSession", error: "expired" }) });
 -    });
-+    const { container } = renderFloatBar(bootstrap({ enabledProviders: ["grok"] }));
-     await waitFor(() => {
+-    await waitFor(() => {
 -      const pct = container.querySelector(".floatbar__pct");
 -      const placeholder = pct?.querySelector<HTMLElement>("span[aria-hidden]");
 -      expect(placeholder?.textContent).toBe("100%");
@@ -2232,16 +2341,6 @@ index 5daa4ab52463..3cc284e5bdaf 100644
    });
  
 -  it("keeps the single metric when the primary lane is not a 5-hour window", async () => {
--    tauriMocks.getCachedProviders.mockResolvedValue([
--      snapshot("codex", "Codex", 10, {
--        windowMinutes: 24 * 60,
--        secondary: { used: 60, windowMinutes: WEEK },
--        selected: { used: 60 },
--      }),
--    ]);
--    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings({ floatBarShowWeekly: true }));
--
--    const { container } = renderFloatBar(bootstrap({ floatBarShowWeekly: true }));
 +  it.each(["5h", "5-hour", "5 hour", "5-Hour"])(
 +    "classifies a 5-hour window from the label %s when duration is absent",
 +    async (label) => {
@@ -2265,12 +2364,38 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +  );
 +
 +  it("refuses label fallback for an unsupported known duration", async () => {
-+    tauriMocks.getCachedProviders.mockResolvedValue([
+     tauriMocks.getCachedProviders.mockResolvedValue([
+-      snapshot("codex", "Codex", 10, {
+-        windowMinutes: 24 * 60,
+-        secondary: { used: 60, windowMinutes: WEEK },
+-        selected: { used: 60 },
 +      snapshot("claude", "Claude", 10, {
 +        primaryWindowMinutes: 300,
 +        secondary: { used: 41, windowMinutes: 10_080 },
 +        tertiary: { used: 8, windowMinutes: 60 },
 +        tertiaryLabel: "Monthly",
+       }),
+     ]);
+-    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings({ floatBarShowWeekly: true }));
++    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
++
++    const { container } = renderFloatBar(bootstrap());
++    await waitFor(() => {
++      expect(
++        Array.from(container.querySelectorAll(".floatbar__metric"), (node) => node.textContent),
++      ).toEqual(["10%", "41%"]);
++    });
++  });
+ 
+-    const { container } = renderFloatBar(bootstrap({ floatBarShowWeekly: true }));
++  it("keeps the first match when duplicate cadence candidates exist", async () => {
++    tauriMocks.getCachedProviders.mockResolvedValue([
++      // Two canonical windows both resolve to the 5-hour cadence; the earlier
++      // (primary) candidate must win so its used value is the one rendered.
++      snapshot("claude", "Claude", 10, {
++        primaryWindowMinutes: 300,
++        secondary: { used: 41, windowMinutes: 300 },
++        tertiary: { used: 90, windowMinutes: 43_200 },
 +      }),
 +    ]);
 +    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
@@ -2283,7 +2408,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 -      expect(percents).toEqual(["60%"]);
 +      expect(
 +        Array.from(container.querySelectorAll(".floatbar__metric"), (node) => node.textContent),
-+      ).toEqual(["10%", "41%"]);
++      ).toEqual(["10%", "90%"]);
      });
 -    expect(container.querySelector(".floatbar__divider")).toBeNull();
    });
@@ -2291,27 +2416,6 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 -  it("falls back to the single metric when the weekly window is missing", async () => {
 -    tauriMocks.getCachedProviders.mockResolvedValue([snapshot("claude", "Claude", 20)]);
 -    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings({ floatBarShowWeekly: true }));
-+  it("keeps the first match when duplicate cadence candidates exist", async () => {
-+    tauriMocks.getCachedProviders.mockResolvedValue([
-+      // Two canonical windows both resolve to the 5-hour cadence; the earlier
-+      // (primary) candidate must win so its used value is the one rendered.
-+      snapshot("claude", "Claude", 10, {
-+        primaryWindowMinutes: 300,
-+        secondary: { used: 41, windowMinutes: 300 },
-+        tertiary: { used: 90, windowMinutes: 43_200 },
-+      }),
-+    ]);
-+    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
-+
-+    const { container } = renderFloatBar(bootstrap());
-+    await waitFor(() => {
-+      expect(
-+        Array.from(container.querySelectorAll(".floatbar__metric"), (node) => node.textContent),
-+      ).toEqual(["10%", "90%"]);
-+    });
-+  });
- 
--    const { container } = renderFloatBar(bootstrap({ floatBarShowWeekly: true }));
 +  it("renders three dashes for provider errors even with future resets and inline mode", async () => {
 +    const resetsAt = new Date(Date.now() + 2 * 60 * 60_000).toISOString();
 +    tauriMocks.getCachedProviders.mockResolvedValue([
@@ -2326,10 +2430,9 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +    tauriMocks.getSettingsSnapshot.mockResolvedValue(
 +      settings({ floatBarShowResetInline: true }),
 +    );
- 
++
 +    const { container } = renderFloatBar(bootstrap({ floatBarShowResetInline: true }));
-     await waitFor(() => {
--      expect(container.querySelectorAll(".floatbar__pct")).toHaveLength(1);
++    await waitFor(() => {
 +      expect(
 +        Array.from(container.querySelectorAll(".floatbar__metric"), (node) => node.textContent),
 +      ).toEqual(["—", "—", "—"]);
@@ -2340,15 +2443,10 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +      expect(container.querySelector(".floatbar__pill")?.getAttribute("aria-label")).toMatch(
 +        /^Claude: boom\nUpdated: /,
 +      );
-     });
--    expect(container.querySelector(".floatbar__divider")).toBeNull();
-   });
++    });
++  });
  
--  it("applies warning tone when remaining drops below the high threshold", async () => {
--    // highUsageThreshold = 70 → high-remaining cutoff = 30%.
--    // claude at 80% used → 20% remaining → critical (also below crit cutoff 10).
--    // Use 75% used → 25% remaining → warn (between 10 and 30).
--    tauriMocks.getCachedProviders.mockResolvedValue([snapshot("claude", "Claude", 75)]);
+-    const { container } = renderFloatBar(bootstrap({ floatBarShowWeekly: true }));
 +  it("sorts and tones by the highest recognized used percentage", async () => {
 +    tauriMocks.getCachedProviders.mockResolvedValue([
 +      snapshot("claude", "Claude", 75, {
@@ -2360,11 +2458,11 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +        secondary: { used: 80, windowMinutes: 10_080 },
 +      }),
 +    ]);
-     tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
++    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
  
-     const { container } = renderFloatBar(bootstrap());
++    const { container } = renderFloatBar(bootstrap());
      await waitFor(() => {
--      expect(container.querySelector(".floatbar__pill--warn")).not.toBeNull();
+-      expect(container.querySelectorAll(".floatbar__pct")).toHaveLength(1);
 +      const titles = Array.from(container.querySelectorAll(".floatbar__pill")).map(
 +        (pill) => pill.getAttribute("title"),
 +      );
@@ -2377,6 +2475,28 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +      expect(container.querySelectorAll(".floatbar__pill--warn").length).toBe(0);
 +      expect(container.querySelectorAll(".floatbar__pill").length).toBe(2);
      });
+-    expect(container.querySelector(".floatbar__divider")).toBeNull();
+   });
+ 
+-  it("applies warning tone when remaining drops below the high threshold", async () => {
+-    // highUsageThreshold = 70 → high-remaining cutoff = 30%.
+-    // claude at 80% used → 20% remaining → critical (also below crit cutoff 10).
+-    // Use 75% used → 25% remaining → warn (between 10 and 30).
+-    tauriMocks.getCachedProviders.mockResolvedValue([snapshot("claude", "Claude", 75)]);
++  it("keeps a normal primary window when a secondary window is available", async () => {
++    tauriMocks.getCachedProviders.mockResolvedValue([
++      snapshot("claude", "Claude", 20, { secondary: { used: 90 } }),
++    ]);
+     tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
+ 
+     const { container } = renderFloatBar(bootstrap());
+     await waitFor(() => {
+-      expect(container.querySelector(".floatbar__pill--warn")).not.toBeNull();
++      // primary defaults to 5h; secondary defaults to weekly.
++      expect(
++        Array.from(container.querySelectorAll(".floatbar__metric"), (node) => node.textContent),
++      ).toEqual(["20%", "90%"]);
+     });
    });
  
 -  it("follows a provider's Custom quota warnings and drops the tone when they are Off", async () => {
@@ -2387,29 +2507,6 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 -    };
 -    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings(customWarnings));
 -    const custom = renderFloatBar(bootstrap(customWarnings));
-+  it("keeps a normal primary window when a secondary window is available", async () => {
-+    tauriMocks.getCachedProviders.mockResolvedValue([
-+      snapshot("claude", "Claude", 20, { secondary: { used: 90 } }),
-+    ]);
-+    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
-+
-+    const { container } = renderFloatBar(bootstrap());
-     await waitFor(() => {
--      expect(custom.container.querySelector(".floatbar__pill--warn")).not.toBeNull();
-+      // primary defaults to 5h; secondary defaults to weekly.
-+      expect(
-+        Array.from(container.querySelectorAll(".floatbar__metric"), (node) => node.textContent),
-+      ).toEqual(["20%", "90%"]);
-     });
--    custom.unmount();
-+  });
- 
--    tauriMocks.getCachedProviders.mockResolvedValue([snapshot("claude", "Claude", 95)]);
--    const offWarnings: Partial<SettingsSnapshot> = {
--      providerQuotaWarnings: { claude: { session: { enabled: false } } },
--    };
--    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings(offWarnings));
--    const off = renderFloatBar(bootstrap(offWarnings));
 +  it("uses a real secondary window when the primary window is informational", async () => {
 +    tauriMocks.getCachedProviders.mockResolvedValue([
 +      snapshot("claude", "Claude", 10, {
@@ -2426,7 +2523,8 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +    );
 +
 +    const { container } = renderFloatBar(bootstrap({ floatBarShowResetInline: true }));
-+    await waitFor(() => {
+     await waitFor(() => {
+-      expect(custom.container.querySelector(".floatbar__pill--warn")).not.toBeNull();
 +      // informational primary is treated as absent; weekly secondary shows.
 +      expect(
 +        Array.from(container.querySelectorAll(".floatbar__metric"), (node) => node.textContent),
@@ -2439,9 +2537,16 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +      expect(container.querySelector(".floatbar__pill")?.getAttribute("aria-label")).toMatch(
 +        /weekly: 80% used/,
 +      );
-+    });
+     });
+-    custom.unmount();
 +  });
-+
+ 
+-    tauriMocks.getCachedProviders.mockResolvedValue([snapshot("claude", "Claude", 95)]);
+-    const offWarnings: Partial<SettingsSnapshot> = {
+-      providerQuotaWarnings: { claude: { session: { enabled: false } } },
+-    };
+-    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings(offWarnings));
+-    const off = renderFloatBar(bootstrap(offWarnings));
 +  it("drops an informational-only primary with no usable secondary", async () => {
 +    tauriMocks.getCachedProviders.mockResolvedValue([
 +      snapshot("claude", "Claude", 10, { informational: true }),
@@ -2540,8 +2645,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
 +
 +    const { container } = renderFloatBar(bootstrap());
-     await waitFor(() => {
--      expect(weekly.container.querySelector(".floatbar__pill--warn")).not.toBeNull();
++    await waitFor(() => {
 +      // claude's informational primary is absent → max used is 20 (weekly);
 +      // codex primary 5h 50% sorts first. Assert only the slot portion so
 +      // the relative last-updated line stays out of this test's scope.
@@ -2613,14 +2717,15 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
 +
 +    const { container } = renderFloatBar(bootstrap());
-+    await waitFor(() => {
+     await waitFor(() => {
+-      expect(weekly.container.querySelector(".floatbar__pill--warn")).not.toBeNull();
 +      // The pill stays neutral; the 75% used metric itself is warn.
 +      expect(container.querySelector(".floatbar__pill")?.className).toBe("floatbar__pill");
 +      expect(container.querySelector(".floatbar__metric--warn")).not.toBeNull();
      });
    });
  
-@@ -889,7 +1187,9 @@ describe("FloatBar", () => {
+@@ -911,7 +1187,9 @@ describe("FloatBar", () => {
  
      const { container } = renderFloatBar(bootstrap());
      await waitFor(() => {
@@ -2631,7 +2736,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
      });
    });
  
-@@ -912,40 +1212,6 @@ describe("FloatBar", () => {
+@@ -934,40 +1212,6 @@ describe("FloatBar", () => {
      });
    });
  
@@ -2672,7 +2777,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
    it("does not show stale cached providers when all providers are disabled", async () => {
      tauriMocks.getCachedProviders.mockResolvedValue([
        snapshot("claude", "Claude", 30),
-@@ -1003,6 +1269,42 @@ describe("FloatBar", () => {
+@@ -1025,6 +1269,42 @@ describe("FloatBar", () => {
      });
    });
  
@@ -2715,7 +2820,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
    it("resizes the native window in physical pixels at the WebView DPI", async () => {
      tauriMocks.getCachedProviders.mockResolvedValue([]);
      tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
-@@ -1043,258 +1345,1345 @@ describe("FloatBar", () => {
+@@ -1065,258 +1345,1345 @@ describe("FloatBar", () => {
      }
    });
  
@@ -2785,14 +2890,6 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +      }),
      ]);
 -    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
--
--    renderFloatBar(bootstrap());
--
--    await waitFor(() => {
--      expect(
--        screen.getByRole("group", { name: /^Claude, 20% used, Resets in 3h 4[12]m$/ }),
--      ).toHaveClass("floatbar__pill");
--    });
 +    tauriMocks.getSettingsSnapshot.mockResolvedValue(
 +      settings({ floatBarShowResetInline: true }),
 +    );
@@ -2807,10 +2904,12 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +        "japanese",
 +      ),
 +    );
-+
+ 
+-    renderFloatBar(bootstrap());
 +    const { container } = renderFloatBar(bootstrap({ floatBarShowResetInline: true }));
 +    await act(async () => vi.runOnlyPendingTimersAsync());
-+
+ 
+-    await waitFor(() => {
 +    // The visible value is the compact locale-independent countdown, never
 +    // English-stripped or localized prose.
 +    expect(
@@ -2820,14 +2919,12 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +    expect(container.querySelector(".floatbar__pill")?.getAttribute("aria-label")).toMatch(
 +      /5h: 100% 使用済み\nリセットまで 2時間 5分/,
 +    );
-   });
- 
--  it("keeps the problem label in the accessible name of a problem pill", async () => {
++  });
++
 +  it("appends a localized relative last-updated line to every pill detail", async () => {
 +    vi.useFakeTimers();
 +    vi.setSystemTime(new Date("2026-08-18T00:00:00Z"));
-     tauriMocks.getCachedProviders.mockResolvedValue([
--      snapshot("gemini", "Gemini", 12, { error: "boom", errorState: "unknown" }),
++    tauriMocks.getCachedProviders.mockResolvedValue([
 +      // Provider A: parseable past updatedAt → localized relative text that
 +      // advances on the shared 30-second clock even with no reset timestamp.
 +      snapshot("claude", "Claude", 20, {
@@ -2841,11 +2938,9 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +        updatedAt: "unknown-source-time",
 +        primaryWindowMinutes: 300,
 +      }),
-     ]);
--    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings({ enabledProviders: ["gemini"] }));
++    ]);
 +    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
- 
--    renderFloatBar(bootstrap({ enabledProviders: ["gemini"] }));
++
 +    const { container } = renderFloatBar(bootstrap());
 +    await act(async () => vi.runOnlyPendingTimersAsync());
 +
@@ -2879,11 +2974,11 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings());
 +
 +    const { container } = renderFloatBar(bootstrap());
- 
-     await waitFor(() => {
++
++    await waitFor(() => {
        expect(
--        screen.getByRole("group", { name: "Gemini, Usage unavailable" }),
--      ).toHaveClass("floatbar__pill--crit");
+-        screen.getByRole("group", { name: /^Claude, 20% used, Resets in 3h 4[12]m$/ }),
+-      ).toHaveClass("floatbar__pill");
 +        Array.from(container.querySelectorAll(".floatbar__metric"), (node) => node.textContent),
 +      ).toEqual(["20%"]);
 +      // The pill tooltip/accessibility retains the localized reset text.
@@ -2893,45 +2988,40 @@ index 5daa4ab52463..3cc284e5bdaf 100644
      });
    });
  
--  it("can render a next reset icon and time in provider pills", async () => {
--    const resetsAt = new Date(Date.now() + 2 * 60 * 60_000 + 5 * 60_000).toISOString();
+-  it("keeps the problem label in the accessible name of a problem pill", async () => {
 +  it("leaves expired or invalid timestamps as percentages", async () => {
 +    const expired = new Date(Date.now() - 60_000).toISOString();
      tauriMocks.getCachedProviders.mockResolvedValue([
--      snapshot("claude", "Claude", 20, { resetsAt }),
+-      snapshot("gemini", "Gemini", 12, { error: "boom", errorState: "unknown" }),
 +      snapshot("claude", "Claude", 20, {
 +        resetsAt: expired,
 +        secondary: { used: 41, resetsAt: "not-a-date" },
 +      }),
      ]);
-     tauriMocks.getSettingsSnapshot.mockResolvedValue(
-       settings({ floatBarShowResetInline: true }),
-     );
+-    tauriMocks.getSettingsSnapshot.mockResolvedValue(settings({ enabledProviders: ["gemini"] }));
++    tauriMocks.getSettingsSnapshot.mockResolvedValue(
++      settings({ floatBarShowResetInline: true }),
++    );
  
--    const { container } = renderFloatBar(
--      bootstrap({ floatBarShowResetInline: true }),
--    );
+-    renderFloatBar(bootstrap({ enabledProviders: ["gemini"] }));
 +    const { container } = renderFloatBar(bootstrap({ floatBarShowResetInline: true }));
  
      await waitFor(() => {
--      const reset = container.querySelector(".floatbar__reset");
--      expect(reset).not.toBeNull();
--      expect(reset?.getAttribute("aria-label")).toMatch(/Resets in 2h [45]m/);
--      expect(reset?.textContent).toMatch(/2h [45]m/);
--      expect(reset?.textContent).not.toContain("Resets in");
-+      expect(
+       expect(
+-        screen.getByRole("group", { name: "Gemini, Usage unavailable" }),
+-      ).toHaveClass("floatbar__pill--crit");
 +        Array.from(container.querySelectorAll(".floatbar__metric"), (node) => node.textContent),
 +      ).toEqual(["20%", "41%"]);
      });
    });
  
--  it("compacts localized reset text from the timestamp", async () => {
--    const now = Date.parse("2024-06-01T00:00:00Z");
--    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(now);
+-  it("can render a next reset icon and time in provider pills", async () => {
+-    const resetsAt = new Date(Date.now() + 2 * 60 * 60_000 + 5 * 60_000).toISOString();
 +  it("shows only the detailed remaining time for exhausted slots when hide-percent is on", async () => {
 +    vi.useFakeTimers();
 +    vi.setSystemTime(new Date("2026-08-18T00:00:00Z"));
-+    tauriMocks.getCachedProviders.mockResolvedValue([
+     tauriMocks.getCachedProviders.mockResolvedValue([
+-      snapshot("claude", "Claude", 20, { resetsAt }),
 +      snapshot("claude", "Claude", 100, {
 +        exhausted: true,
 +        // 4d 12h in the future → detailed form, not the single-unit `4d`.
@@ -2949,16 +3039,25 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +          resetsAt: "2026-08-19T12:00:00Z",
 +        },
 +      }),
-+    ]);
-+    tauriMocks.getSettingsSnapshot.mockResolvedValue(
+     ]);
+     tauriMocks.getSettingsSnapshot.mockResolvedValue(
+-      settings({ floatBarShowResetInline: true }),
 +      settings({ floatBarHidePercentWhenExhausted: true }),
-+    );
-+
-+    const { container } = renderFloatBar(
+     );
+ 
+     const { container } = renderFloatBar(
+-      bootstrap({ floatBarShowResetInline: true }),
 +      bootstrap({ floatBarHidePercentWhenExhausted: true }),
-+    );
+     );
 +    await act(async () => vi.runOnlyPendingTimersAsync());
-+
+ 
+-    await waitFor(() => {
+-      const reset = container.querySelector(".floatbar__reset");
+-      expect(reset).not.toBeNull();
+-      expect(reset?.getAttribute("aria-label")).toMatch(/Resets in 2h [45]m/);
+-      expect(reset?.textContent).toMatch(/2h [45]m/);
+-      expect(reset?.textContent).not.toContain("Resets in");
+-    });
 +    expect(
 +      Array.from(container.querySelectorAll(".floatbar__metric"), (node) => node.textContent),
 +    ).toEqual(["4d 12h", "3h 12m", "60%"]);
@@ -3126,8 +3225,11 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +    expect(
 +      Array.from(container.querySelectorAll(".floatbar__metric"), (node) => node.textContent),
 +    ).toEqual(["4d 12h"]);
-+  });
-+
+   });
+ 
+-  it("compacts localized reset text from the timestamp", async () => {
+-    const now = Date.parse("2024-06-01T00:00:00Z");
+-    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(now);
 +  it("polls refreshProvidersIfStale on the configured interval", async () => {
 +    vi.useFakeTimers();
      try {
@@ -3162,7 +3264,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +      });
 +      expect(tauriMocks.refreshProvidersIfStale.mock.calls.length).toBeGreaterThan(
 +        initialCalls,
-       );
++      );
 +    } finally {
 +      vi.useRealTimers();
 +    }
@@ -3175,10 +3277,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +        floatBarBatteryLowPercent: 10,
 +        floatBarShowRemaining: true,
 +      };
-       tauriMocks.getCachedProviders.mockResolvedValue([
--        snapshot("claude", "Claude", 20, {
--          resetsAt: "2024-06-01T04:59:00Z",
--        }),
++      tauriMocks.getCachedProviders.mockResolvedValue([
 +        snapshot("codex", "Codex", 90),
 +        snapshot("claude", "Claude", 89),
 +      ]);
@@ -3188,7 +3287,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +
 +      expect((await screen.findByText("10%")).closest(".floatbar__metric")).toHaveClass(
 +        "floatbar__metric--crit",
-+      );
+       );
 +      expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "11");
 +    });
 +
@@ -3198,7 +3297,10 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +        floatBarBatteryStyle: true,
 +        floatBarBatteryFullPercent: false,
 +      };
-+      tauriMocks.getCachedProviders.mockResolvedValue([
+       tauriMocks.getCachedProviders.mockResolvedValue([
+-        snapshot("claude", "Claude", 20, {
+-          resetsAt: "2024-06-01T04:59:00Z",
+-        }),
 +        snapshot("antigravity", "Antigravity", 0),
 +        snapshot("claude", "Claude", 0),
 +        snapshot("codex", "Codex", 0),
@@ -3652,10 +3754,9 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +        snapshot("codex", "Codex", 25, {
 +          secondary: { used: 40 },
 +          tertiary: { used: 60, windowMinutes: 40_320 },
-         }),
-       ]);
-       tauriMocks.getSettingsSnapshot.mockResolvedValue(
--        settings({ floatBarShowResetInline: true }),
++        }),
++      ]);
++      tauriMocks.getSettingsSnapshot.mockResolvedValue(
 +        settings({
 +          floatBarBatteryStyle: true,
 +          floatBarBatterySlots: ["weekly", "future-slot"],
@@ -3666,7 +3767,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +        bootstrap({
 +          floatBarBatteryStyle: true,
 +          floatBarBatterySlots: ["weekly", "future-slot"],
-+        }),
+         }),
 +      );
 +
 +      await waitFor(() =>
@@ -3680,17 +3781,17 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +    it("uses the fallback slot selection for cadence-less providers", async () => {
 +      tauriMocks.getCachedProviders.mockResolvedValue([
 +        cadenceless("antigravity", "Antigravity"),
-+      ]);
-+      tauriMocks.getSettingsSnapshot.mockResolvedValue(
+       ]);
+       tauriMocks.getSettingsSnapshot.mockResolvedValue(
+-        settings({ floatBarShowResetInline: true }),
 +        settings({
 +          enabledProviders: ["antigravity"],
 +          floatBarBatteryStyle: true,
 +          floatBarBatterySlots: ["fallback"],
 +        }),
-       );
- 
-       const { container } = renderFloatBar(
--        bootstrap({ floatBarShowResetInline: true }),
++      );
++
++      const { container } = renderFloatBar(
 +        bootstrap({
 +          enabledProviders: ["antigravity"],
 +          floatBarBatteryStyle: true,
@@ -3710,14 +3811,11 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +      tauriMocks.getCachedProviders.mockResolvedValue([snapshot("codex", "Codex", 25)]);
 +      tauriMocks.getSettingsSnapshot.mockResolvedValue(
 +        settings({ floatBarShowRemaining: false }),
-       );
- 
++      );
++
 +      const { container } = renderFloatBar(bootstrap({ floatBarShowRemaining: false }));
 +
-       await waitFor(() => {
--        const reset = container.querySelector(".floatbar__reset");
--        expect(reset?.querySelector(".floatbar__reset-time")).toHaveTextContent(
--          "1d 2h",
++      await waitFor(() => {
 +        expect(screen.getByText("25%")).toBeInTheDocument();
 +      });
 +      expect(screen.queryByText("75%")).not.toBeInTheDocument();
@@ -3794,13 +3892,17 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +      tauriMocks.getCachedProviders.mockResolvedValue([snapshot("codex", "Codex", 25)]);
 +      tauriMocks.getSettingsSnapshot.mockResolvedValue(
 +        settings({ floatBarBatteryStyle: true, floatBarShowRemaining: true }),
-+      );
-+
-+      const { container } = renderFloatBar(
+       );
+ 
+       const { container } = renderFloatBar(
+-        bootstrap({ floatBarShowResetInline: true }),
 +        bootstrap({ floatBarBatteryStyle: true, floatBarShowRemaining: true }),
-+      );
-+
-+      await waitFor(() => {
+       );
+ 
+       await waitFor(() => {
+-        const reset = container.querySelector(".floatbar__reset");
+-        expect(reset?.querySelector(".floatbar__reset-time")).toHaveTextContent(
+-          "1d 2h",
 +        expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "75");
 +      });
 +
@@ -4138,7 +4240,9 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 -        initialCalls,
 +      const { container } = renderFloatBar(
 +        bootstrap({ floatBarPaceTimeDelta: true }),
-+      );
+       );
+-    } finally {
+-      vi.useRealTimers();
 +
 +      await waitFor(() => {
 +        expect(screen.getByText("40%")).toBeInTheDocument();
@@ -4157,7 +4261,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +    });
 +  });
 +
-+  describe("floatBarFollowProviderOrder", () => {
++  describe("floatBarUseProviderOrder", () => {
 +    async function renderWithProviders(
 +      settingsOverrides: Partial<SettingsSnapshot>,
 +      providers = [
@@ -4179,32 +4283,30 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +        expect(container.querySelectorAll(".floatbar__pill").length).toBe(providers.length);
 +      });
 +      return container;
-+    }
+     }
 +
 +    function pillOrder(container: HTMLElement): string[] {
 +      return Array.from(container.querySelectorAll(".floatbar__pill")).map((el) =>
 +        (el.getAttribute("title") ?? "").split(":")[0],
-       );
--    } finally {
--      vi.useRealTimers();
-     }
++      );
++    }
 +
 +    it("keeps usage-descending order when the option is OFF", async () => {
-+      const container = await renderWithProviders({ floatBarFollowProviderOrder: false });
++      const container = await renderWithProviders({ floatBarUseProviderOrder: false });
 +      expect(pillOrder(container)).toEqual(["Codex", "Gemini", "Claude"]);
 +    });
 +
-+    it("keeps usage-descending order when ON but the custom order is empty", async () => {
++    it("uses the enabled-provider order when ON but the custom order is empty", async () => {
 +      const container = await renderWithProviders({
-+        floatBarFollowProviderOrder: true,
++        floatBarUseProviderOrder: true,
 +        providerOrder: [],
 +      });
-+      expect(pillOrder(container)).toEqual(["Codex", "Gemini", "Claude"]);
++      expect(pillOrder(container)).toEqual(["Claude", "Codex", "Gemini"]);
 +    });
 +
 +    it("follows the custom drag-reorder sequence when ON with a custom order", async () => {
 +      const container = await renderWithProviders({
-+        floatBarFollowProviderOrder: true,
++        floatBarUseProviderOrder: true,
 +        providerOrder: ["gemini", "claude", "codex"],
 +      });
 +      expect(pillOrder(container)).toEqual(["Gemini", "Claude", "Codex"]);
@@ -4212,7 +4314,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
 +
 +    it("does not crash with unknown ids in the custom order", async () => {
 +      const container = await renderWithProviders({
-+        floatBarFollowProviderOrder: true,
++        floatBarUseProviderOrder: true,
 +        providerOrder: ["unknown-provider", "claude", "codex"],
 +      });
 +      // Unknown ids are skipped by the ordering helper; known providers keep
@@ -4222,7 +4324,7 @@ index 5daa4ab52463..3cc284e5bdaf 100644
    });
  });
 diff --git a/apps/desktop-tauri/src/floatbar/FloatBar.tsx b/apps/desktop-tauri/src/floatbar/FloatBar.tsx
-index 73536df79250..24c2eed0a625 100644
+index c3d4bc057307..afec1d7a6c2f 100644
 --- a/apps/desktop-tauri/src/floatbar/FloatBar.tsx
 +++ b/apps/desktop-tauri/src/floatbar/FloatBar.tsx
 @@ -1,4 +1,5 @@
@@ -4240,19 +4342,16 @@ index 73536df79250..24c2eed0a625 100644
  import { useLocale } from "../hooks/useLocale";
  import { useProviders } from "../hooks/useProviders";
  import {
-@@ -18,111 +17,300 @@ import {
+@@ -18,112 +17,299 @@ import {
    getSettingsSnapshot,
    refreshProvidersIfStale,
  } from "../lib/tauri";
-+import { formatRelativeUpdated } from "../lib/relativeTime";
-+import { formatDuration, formatEta } from "../lib/formatEta";
-+import { orderProviderSnapshots } from "../lib/providerOrder";
-+import { providerAllowsPace } from "../lib/providerPace";
-+import { paceCategory, type PaceCategory } from "../surfaces/tray/paceCategory";
-+import type { LocaleKey } from "../i18n/keys";
- import { ProviderIcon } from "../components/providers/ProviderIcon";
+-import { ProviderIcon } from "../components/providers/ProviderIcon";
 -import { brandColorOnDark, getProviderIcon } from "../components/providers/providerIcons";
 -import { costPeriodShortLabel } from "../lib/costPeriod";
++import { formatRelativeUpdated } from "../lib/relativeTime";
++import { formatDuration, formatEta } from "../lib/formatEta";
+ import { orderProviderSnapshots } from "../lib/providerOrder";
 -import { describeProviderState } from "../lib/providerState";
 -import { resetDescriptionFallback, windowDetailText } from "../lib/usageWindows";
 -import { localizeProviderText } from "../lib/providerText";
@@ -4263,6 +4362,9 @@ index 73536df79250..24c2eed0a625 100644
 -  WEEK_MINUTES,
 -} from "../lib/metricRowModel";
 -import { type QuotaWarningSettings, resolveQuotaWarning } from "../lib/quotaWarnings";
++import { paceCategory, type PaceCategory } from "../surfaces/tray/paceCategory";
++import type { LocaleKey } from "../i18n/keys";
++import { ProviderIcon } from "../components/providers/ProviderIcon";
 +import { getProviderIcon } from "../components/providers/providerIcons";
  import type {
    BootstrapState,
@@ -4357,18 +4459,18 @@ index 73536df79250..24c2eed0a625 100644
 +  // above that range is unsupported rather than weekly or monthly.
 +  if (minutes >= 40_320 && minutes <= 44_640) return "monthly";
 +  if (minutes >= 10_080 && minutes < 40_320) return "weekly";
-   return null;
- }
- 
--function ResetIcon({ size }: { size: number }) {
++  return null;
++}
++
 +function cadenceFromLabel(label: string | undefined): UsageCadence | null {
 +  const normalized = label?.trim().toLowerCase() ?? "";
 +  if (/(^|[^a-z0-9])5\s*(?:-|\s)?(?:h|hour)(?:s)?([^a-z0-9]|$)/.test(normalized)) return "5h";
 +  if (/(^|[^a-z0-9])(?:weekly|7[ -]?day)([^a-z0-9]|$)/.test(normalized)) return "weekly";
 +  if (/(^|[^a-z0-9])monthly([^a-z0-9]|$)/.test(normalized)) return "monthly";
-+  return null;
-+}
-+
+   return null;
+ }
+ 
+-function ResetIcon({ size }: { size: number }) {
 +function selectFloatBarUsageSlots(provider: ProviderUsageSnapshot): UsageSlots {
 +  const slots: UsageSlots = { "5h": null, weekly: null, monthly: null };
 +  const candidates = [
@@ -4538,7 +4640,10 @@ index 73536df79250..24c2eed0a625 100644
    }
 +  return null;
 +}
-+
+ 
+-  const normalized = resetText.trim();
+-  if (/^reset(?:s|ting)?(?:\s+due)?\s*(?:now)?$/i.test(normalized)) {
+-    return "now";
 +/**
 + * Locale-independent compact countdown for the visible Float Bar slot value.
 + * Never derives from localized prose, so it stays compact in every language.
@@ -4571,15 +4676,16 @@ index 73536df79250..24c2eed0a625 100644
 +    const hours = Math.floor(totalMinutes / 60);
 +    const minutes = totalMinutes % 60;
 +    return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-+  }
+   }
+-  return normalized
+-    .replace(/^resets?\s+in\s+/i, "")
+-    .replace(/^resets?\s+/i, "")
+-    .trim();
 +  const days = Math.floor(totalMinutes / 1440);
 +  const hours = Math.floor((totalMinutes % 1440) / 60);
 +  return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
 +}
- 
--  const normalized = resetText.trim();
--  if (/^reset(?:s|ting)?(?:\s+due)?\s*(?:now)?$/i.test(normalized)) {
--    return "now";
++
 +const WEEKDAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 +
 +function startOfLocalDayMillis(date: Date): number {
@@ -4613,16 +4719,12 @@ index 73536df79250..24c2eed0a625 100644
 +  );
 +  if (useWeekday && dayDiff >= 1 && dayDiff <= 6) {
 +    return `${WEEKDAYS_SHORT[date.getDay()]} ${clock}`;
-   }
--  return normalized
--    .replace(/^resets?\s+in\s+/i, "")
--    .replace(/^resets?\s+/i, "")
--    .trim();
++  }
 +  return `${date.getMonth() + 1}/${date.getDate()} ${clock}`;
  }
  
  type FloatBarCostSummary = {
-@@ -130,10 +318,7 @@ type FloatBarCostSummary = {
+@@ -131,10 +317,7 @@ type FloatBarCostSummary = {
    providerId: string;
    displayName: string;
    todayCost: number | null;
@@ -4634,7 +4736,7 @@ index 73536df79250..24c2eed0a625 100644
  };
  
  type FloatBarCostTarget = {
-@@ -147,30 +332,32 @@ function providerCostKey(provider: ProviderUsageSnapshot): string {
+@@ -148,30 +331,32 @@ function providerCostKey(provider: ProviderUsageSnapshot): string {
  }
  
  function hasLocalCost(summary: ProviderLocalUsageSummary | null): summary is ProviderLocalUsageSummary {
@@ -4676,7 +4778,7 @@ index 73536df79250..24c2eed0a625 100644
    ]
      .filter(Boolean)
      .join(" / ");
-@@ -178,9 +365,9 @@ function CostPill({
+@@ -179,9 +364,9 @@ function CostPill({
    return (
      <div
        className="floatbar__cost-pill"
@@ -4688,7 +4790,7 @@ index 73536df79250..24c2eed0a625 100644
      >
        <span className="floatbar__provider-icon" data-tauri-drag-region>
          <ProviderIcon providerId={summary.providerId} size={iconSize} />
-@@ -196,162 +383,211 @@ function CostPill({
+@@ -197,162 +382,211 @@ function CostPill({
              </span>
            </span>
          )}
@@ -5001,7 +5103,8 @@ index 73536df79250..24c2eed0a625 100644
 +              />
 +            </span>
 +            <span className="floatbar__battery-nub" aria-hidden="true" data-tauri-drag-region />
-+          </span>
+           </span>
+-        </span>
 +          {showResetInline && compactReset ? (
 +            <span
 +              className={`floatbar__battery-reset${paceClassName ? ` ${paceClassName}` : ""}`}
@@ -5015,8 +5118,7 @@ index 73536df79250..24c2eed0a625 100644
 +        hiddenTime != null ? (
 +          <span className={paceClassName || undefined} data-tauri-drag-region>
 +            {hiddenTime}
-           </span>
--        </span>
++          </span>
 +        ) : (
 +          percentText
 +        )
@@ -5036,7 +5138,7 @@ index 73536df79250..24c2eed0a625 100644
        )}
      </span>
    );
-@@ -360,118 +596,258 @@ function MetricSegment({
+@@ -361,118 +595,258 @@ function MetricSegment({
  /**
   * The capacity pill shown for a single provider.
   *
@@ -5140,7 +5242,7 @@ index 73536df79250..24c2eed0a625 100644
 +  );
 +  // Personal: lane pace for the window actually shown in a slot, matched by
 +  // identity against the provider lanes (slots are picked from those lanes).
-+  const paceAllows = providerAllowsPace(provider.providerId, provider.sourceLabel);
++  const paceAllows = provider.paceAuthoritative !== false;
 +  const paceForWindow = (window: RateWindowSnapshot | null): PaceSnapshot | null => {
 +    if (!paceAllows || !window) return null;
 +    if (window === provider.primary) return provider.pace;
@@ -5374,7 +5476,7 @@ index 73536df79250..24c2eed0a625 100644
      </div>
    );
  }
-@@ -512,6 +888,14 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
+@@ -513,6 +887,14 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
    }
    const [localCosts, setLocalCosts] = useState<Record<string, FloatBarCostSummary>>({});
  
@@ -5389,7 +5491,7 @@ index 73536df79250..24c2eed0a625 100644
    // The detached floatbar should keep usage fresh, but it must not open or
    // focus any other surface. Refresh data only; provider-updated events feed
    // this window when the backend completes. Respect Low Power Mode's 30-min
-@@ -529,9 +913,13 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
+@@ -530,14 +912,22 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
      return () => clearInterval(id);
    }, [settings.refreshIntervalSecs, settings.lowPowerMode]);
  
@@ -5403,10 +5505,22 @@ index 73536df79250..24c2eed0a625 100644
 +    },
 +    [],
 +  );
+   // A provider reorder only emits settings-changed; re-read so the
+   // provider-order mode follows it live.
+-  useTauriEvent(EVENTS.SETTINGS_CHANGED, () => {
+-    void getSettingsSnapshot().then(setSettings).catch(() => {});
+-  }, []);
++  useTauriEvent(
++    EVENTS.SETTINGS_CHANGED,
++    () => {
++      void getSettingsSnapshot().then(setSettings).catch(() => {});
++    },
++    [],
++  );
  
    // Orientation flips re-lay-out the bar without recreating the window.
    const orientation: "horizontal" | "vertical" =
-@@ -540,8 +928,22 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
+@@ -546,9 +936,22 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
    const filterIds = settings.floatBarProviderIds;
    const scale = Math.max(0.75, Math.min(2, settings.floatBarScale / 100));
    const showResetInline = settings.floatBarShowResetInline;
@@ -5425,46 +5539,46 @@ index 73536df79250..24c2eed0a625 100644
 +  const batteryFullPercent = settings.floatBarBatteryFullPercent ?? false;
 +  const paceTextColor = settings.floatBarPaceTextColor ?? false;
 +  const paceTimeDelta = settings.floatBarPaceTimeDelta ?? false;
-+  const followProviderOrder = settings.floatBarFollowProviderOrder;
+   const useProviderOrder = settings.floatBarUseProviderOrder;
 +  const providerOrder = settings.providerOrder ?? EMPTY_PROVIDER_ORDER;
    const visible = useMemo(() => {
      const enabled = new Set(settings.enabledProviders);
      let list = providers.filter((p) => enabled.has(p.providerId));
-@@ -549,11 +951,31 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
+@@ -556,25 +959,29 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
        const wanted = new Set(filterIds);
        list = list.filter((p) => wanted.has(p.providerId));
      }
-+    // Custom drag-reorder sequence wins only when the option is on AND the
-+    // user actually has a persisted order; an empty order keeps the existing
-+    // usage-descending sort (which is also the default when the option is off).
-+    if (followProviderOrder && providerOrder.length > 0) {
-+      return orderProviderSnapshots(
-+        list,
-+        state.providers,
-+        settings.enabledProviders,
++    // Keep Provider Order: the tray panel's order (the custom drag-reorder
++    // sequence, or the catalog order when there is none) instead of usage.
+     if (useProviderOrder) {
+       return orderProviderSnapshots(
+         list,
+         state.providers,
+         settings.enabledProviders,
+-        settings.providerOrder,
 +        [...providerOrder],
-+      );
-+    }
+       );
+     }
      return [...list].sort(
        (a, b) =>
 -        b.selectedMetric.usedPercent - a.selectedMetric.usedPercent,
 +        maxFloatBarUsedPercent(b, settings.providerMetrics[b.providerId]) -
 +        maxFloatBarUsedPercent(a, settings.providerMetrics[a.providerId]),
      );
--  }, [providers, settings.enabledProviders, filterIds]);
-+  }, [
-+    providers,
-+    settings.enabledProviders,
+   }, [
+     providers,
+     settings.enabledProviders,
+-    settings.providerOrder,
 +    settings.providerMetrics,
 +    state.providers,
-+    filterIds,
-+    followProviderOrder,
+     filterIds,
+     useProviderOrder,
+-    state.providers,
 +    providerOrder,
-+  ]);
+   ]);
  
    const visibleCostTargets = useMemo<FloatBarCostTarget[]>(
-     () =>
-@@ -587,8 +1009,7 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
+@@ -609,8 +1016,7 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
            providerId: target.providerId,
            displayName: target.displayName,
            todayCost: localUsage.todayCost,
@@ -5474,7 +5588,7 @@ index 73536df79250..24c2eed0a625 100644
          } satisfies FloatBarCostSummary;
        }),
      )
-@@ -609,14 +1030,13 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
+@@ -631,14 +1037,13 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
      return () => {
        cancelled = true;
      };
@@ -5491,7 +5605,7 @@ index 73536df79250..24c2eed0a625 100644
      .join("|");
    // Keep the native floatbar window fitted when late data/fonts/icons change layout.
    const lastResizeRef = useRef<{ w: number; h: number } | null>(null);
-@@ -656,8 +1076,15 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
+@@ -678,8 +1083,15 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
      style,
      scale,
      showResetInline,
@@ -5508,7 +5622,7 @@ index 73536df79250..24c2eed0a625 100644
    ]);
  
    useEffect(() => {
-@@ -687,7 +1114,7 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
+@@ -709,7 +1121,7 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
  
    return (
      <div
@@ -5517,7 +5631,7 @@ index 73536df79250..24c2eed0a625 100644
        tabIndex={-1}
        aria-label={t("AppName")}
        className={`floatbar floatbar--${orientation} floatbar--${style}${settings.floatBarDarkText ? " floatbar--light-bg" : ""}`}
-@@ -697,6 +1124,11 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
+@@ -719,6 +1131,11 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
          {
            opacity: opacityFraction,
            "--floatbar-scale": scale,
@@ -5529,7 +5643,7 @@ index 73536df79250..24c2eed0a625 100644
          } as CSSProperties
        }
      >
-@@ -711,15 +1143,26 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
+@@ -733,15 +1150,26 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
              <ProviderPill
                key={providerCostKey(p)}
                provider={p}
@@ -5545,7 +5659,7 @@ index 73536df79250..24c2eed0a625 100644
 +              exhaustedWeekdayTime={exhaustedWeekdayTime}
                resetRelative={settings.resetTimeRelative}
 -              usedSuffix={t("PanelUsedSuffix")}
--              remainingSuffix={t("FloatBarRemainingSuffix")}
+-              remainingSuffix={t("PanelLeftSuffix")}
 -              stateLabel={t(describeProviderState(p.errorState).labelKey)}
 +              usedSuffix={usedSuffix}
 +              remainingSuffix={remainingSuffix}
@@ -5562,7 +5676,7 @@ index 73536df79250..24c2eed0a625 100644
              />
            ))}
            {visibleCosts.map((summary) => (
-@@ -728,8 +1171,7 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
+@@ -750,8 +1178,7 @@ export default function FloatBar({ state }: { state: BootstrapState }) {
                summary={summary}
                scale={scale}
                todayLabel={t("PanelToday")}
@@ -5573,10 +5687,10 @@ index 73536df79250..24c2eed0a625 100644
            ))}
          </>
 diff --git a/apps/desktop-tauri/src/floatbar/SettingsSection.test.tsx b/apps/desktop-tauri/src/floatbar/SettingsSection.test.tsx
-index cb09128404a5..30bfbb84cf3b 100644
+index c7000e93146f..30bfbb84cf3b 100644
 --- a/apps/desktop-tauri/src/floatbar/SettingsSection.test.tsx
 +++ b/apps/desktop-tauri/src/floatbar/SettingsSection.test.tsx
-@@ -1,33 +1,358 @@
+@@ -1,34 +1,358 @@
 -import { render, screen } from "@testing-library/react";
 +import { fireEvent, render, screen } from "@testing-library/react";
  import { describe, expect, it, vi } from "vitest";
@@ -5593,6 +5707,7 @@ index cb09128404a5..30bfbb84cf3b 100644
 -  floatBarStyle: "floating",
 -  floatBarShowCost: false,
 -  floatBarShowWeekly: false,
+-  floatBarUseProviderOrder: false,
 -  claudeDailyRoutinesUsageVisible: true,
 -  claudeAllowReadingClaudeCodeCredentials: false,
 -  alibabaTokenPlanRegion: "cn",
@@ -5956,7 +6071,7 @@ index cb09128404a5..30bfbb84cf3b 100644
 +  });
  });
 diff --git a/apps/desktop-tauri/src/floatbar/SettingsSection.tsx b/apps/desktop-tauri/src/floatbar/SettingsSection.tsx
-index 2872ce0bec9c..07024c455a0b 100644
+index c13c6c9ec77f..8143deb4c4b3 100644
 --- a/apps/desktop-tauri/src/floatbar/SettingsSection.tsx
 +++ b/apps/desktop-tauri/src/floatbar/SettingsSection.tsx
 @@ -1,8 +1,30 @@
@@ -5992,7 +6107,7 @@ index 2872ce0bec9c..07024c455a0b 100644
  /**
   * Settings UI block for the floating capacity bar. Rendered as one row
   * in the Display tab — kept in this module so the Display tab only
-@@ -19,113 +41,302 @@ export default function FloatBarSettingsSection({ settings, saving, set }: Setti
+@@ -19,120 +41,302 @@ export default function FloatBarSettingsSection({ settings, saving, set }: Setti
    const commitScale = () => {
      scale.commit(scale.draft, (value) => set({ floatBarScale: value }));
    };
@@ -6137,7 +6252,22 @@ index 2872ce0bec9c..07024c455a0b 100644
 -        <Field
 -          label={`${t("FloatBarOpacity")} (${opacity.draft}%)`}
 -          description={t("FloatBarOpacityHelper")}
--        >
++        <button
++          type="button"
++          className="btn btn--ghost"
++          disabled={
++            saving ||
++            !settings.floatBarEnabled ||
++            (settings.floatBarBackgroundColor === DEFAULT_BACKGROUND_COLOR &&
++              settings.floatBarBackgroundOpacity === DEFAULT_BACKGROUND_OPACITY)
++          }
++          onClick={() =>
++            set({
++              floatBarBackgroundColor: DEFAULT_BACKGROUND_COLOR,
++              floatBarBackgroundOpacity: DEFAULT_BACKGROUND_OPACITY,
++            })
++          }
+         >
 -          <input
 -            type="range"
 -            min={30}
@@ -6156,22 +6286,7 @@ index 2872ce0bec9c..07024c455a0b 100644
 -        <Field
 -          label={`${t("FloatBarSize")} (${scale.draft}%)`}
 -          description={t("FloatBarSizeHelper")}
-+        <button
-+          type="button"
-+          className="btn btn--ghost"
-+          disabled={
-+            saving ||
-+            !settings.floatBarEnabled ||
-+            (settings.floatBarBackgroundColor === DEFAULT_BACKGROUND_COLOR &&
-+              settings.floatBarBackgroundOpacity === DEFAULT_BACKGROUND_OPACITY)
-+          }
-+          onClick={() =>
-+            set({
-+              floatBarBackgroundColor: DEFAULT_BACKGROUND_COLOR,
-+              floatBarBackgroundOpacity: DEFAULT_BACKGROUND_OPACITY,
-+            })
-+          }
-         >
+-        >
 -          <input
 -            type="range"
 -            min={75}
@@ -6192,13 +6307,6 @@ index 2872ce0bec9c..07024c455a0b 100644
 -          field="floatBarShowCost"
 -          label={t("FloatBarShowCost")}
 -          description={t("FloatBarShowCostDescription")}
--          disabled={saving || !settings.floatBarEnabled}
--        />
--        <SettingToggle
--          ctl={ctl}
--          field="floatBarShowResetInline"
--          label={t("FloatBarShowResetInline")}
--          description={t("FloatBarShowResetInlineHelper")}
 -          disabled={saving || !settings.floatBarEnabled}
 +          {t("FloatBarResetBackground")}
 +        </button>
@@ -6223,9 +6331,23 @@ index 2872ce0bec9c..07024c455a0b 100644
          />
 -        <SettingToggle
 -          ctl={ctl}
+-          field="floatBarShowResetInline"
+-          label={t("FloatBarShowResetInline")}
+-          description={t("FloatBarShowResetInlineHelper")}
+-          disabled={saving || !settings.floatBarEnabled}
+-        />
+-        <SettingToggle
+-          ctl={ctl}
 -          field="floatBarShowWeekly"
 -          label={t("FloatBarShowWeekly")}
 -          description={t("FloatBarShowWeeklyHelper")}
+-          disabled={saving || !settings.floatBarEnabled}
+-        />
+-        <SettingToggle
+-          ctl={ctl}
+-          field="floatBarUseProviderOrder"
+-          label={t("FloatBarUseProviderOrder")}
+-          description={t("FloatBarUseProviderOrderHelper")}
 -          disabled={saving || !settings.floatBarEnabled}
 +      </Field>
 +      <SettingToggle
@@ -6335,9 +6457,9 @@ index 2872ce0bec9c..07024c455a0b 100644
 +      />
 +      <SettingToggle
 +        ctl={ctl}
-+        field="floatBarFollowProviderOrder"
-+        label={t("FloatBarFollowProviderOrderLabel")}
-+        description={t("FloatBarFollowProviderOrderHelper")}
++        field="floatBarUseProviderOrder"
++        label={t("FloatBarUseProviderOrder")}
++        description={t("FloatBarUseProviderOrderHelper")}
 +        disabled={saving || !settings.floatBarEnabled}
 +      />
 +      <Field
@@ -6401,10 +6523,10 @@ index dca9246a5445..cded1abe161a 100644
  export const FLOATBAR_WINDOW_LABEL = "floatbar";
 -
 diff --git a/apps/desktop-tauri/src/i18n/keyGroups/core.ts b/apps/desktop-tauri/src/i18n/keyGroups/core.ts
-index 51bd220f84f9..9a84916efbff 100644
+index 7dd9ec3474e9..7ad4f1e525b0 100644
 --- a/apps/desktop-tauri/src/i18n/keyGroups/core.ts
 +++ b/apps/desktop-tauri/src/i18n/keyGroups/core.ts
-@@ -1119,6 +1119,7 @@ export const CORE_LOCALE_KEYS = [
+@@ -1130,6 +1130,7 @@ export const CORE_LOCALE_KEYS = [
    "FloatBarRemainingSuffix",
    "FloatBarShowCost",
    "FloatBarShowCostDescription",
@@ -6413,13 +6535,14 @@ index 51bd220f84f9..9a84916efbff 100644
    "BannerUpdateAvailablePrefix",
    "BannerDownloadButton",
 diff --git a/apps/desktop-tauri/src/i18n/keyGroups/shell.ts b/apps/desktop-tauri/src/i18n/keyGroups/shell.ts
-index 854873ecc430..ca2d4ff4ebf8 100644
+index 32ab7a7bf197..261f3a68fdab 100644
 --- a/apps/desktop-tauri/src/i18n/keyGroups/shell.ts
 +++ b/apps/desktop-tauri/src/i18n/keyGroups/shell.ts
-@@ -108,7 +108,35 @@ export const SHELL_LOCALE_KEYS = [
+@@ -108,9 +108,35 @@ export const SHELL_LOCALE_KEYS = [
    "FloatBarShowResetInline",
    "FloatBarShowResetInlineHelper",
    "FloatBarShowWeekly",
+-  "FloatBarUseProviderOrder",
 +  "FloatBarAgyRunNeeded",
    "FloatBarShowWeeklyHelper",
 +  "FloatBarHidePercentWhenExhausted",
@@ -6440,8 +6563,8 @@ index 854873ecc430..ca2d4ff4ebf8 100644
 +  "FloatBarPaceTimeDeltaHelper",
 +  "FloatBarShowRemainingLabel",
 +  "FloatBarShowRemainingHelper",
-+  "FloatBarFollowProviderOrderLabel",
-+  "FloatBarFollowProviderOrderHelper",
++  "FloatBarUseProviderOrder",
+   "FloatBarUseProviderOrderHelper",
 +  "FloatBarExhaustedClockTime",
 +  "FloatBarExhaustedClockTimeHelper",
 +  "FloatBarExhaustedWeekdayTime",
@@ -6453,10 +6576,10 @@ index 854873ecc430..ca2d4ff4ebf8 100644
    "FloatBarInvertColorsHelper",
    "FloatBarClickThrough",
 diff --git a/apps/desktop-tauri/src/proof/fixtures/common.ts b/apps/desktop-tauri/src/proof/fixtures/common.ts
-index 12e26e963ba6..ce685996c34f 100644
+index d4f2a14f1375..975c408bdbab 100644
 --- a/apps/desktop-tauri/src/proof/fixtures/common.ts
 +++ b/apps/desktop-tauri/src/proof/fixtures/common.ts
-@@ -258,6 +258,8 @@ export function baseSettings(overrides: Partial<SettingsSnapshot> = {}): Setting
+@@ -260,6 +260,8 @@ export function baseSettings(overrides: Partial<SettingsSnapshot> = {}): Setting
      providerMetrics: {},
      floatBarEnabled: true,
      floatBarOpacity: 90,
@@ -6465,7 +6588,7 @@ index 12e26e963ba6..ce685996c34f 100644
      floatBarScale: 100,
      floatBarOrientation: "horizontal",
      floatBarStyle: "floating",
-@@ -265,8 +267,19 @@ export function baseSettings(overrides: Partial<SettingsSnapshot> = {}): Setting
+@@ -267,8 +269,18 @@ export function baseSettings(overrides: Partial<SettingsSnapshot> = {}): Setting
      floatBarProviderIds: [],
      floatBarDarkText: false,
      floatBarShowResetInline: true,
@@ -6481,10 +6604,9 @@ index 12e26e963ba6..ce685996c34f 100644
 +    floatBarPaceTextColor: false,
 +    floatBarPaceTimeDelta: false,
 +    floatBarShowRemaining: false,
-+    floatBarFollowProviderOrder: false,
+     floatBarUseProviderOrder: false,
      promoteTrayIcon: false,
      claudeDailyRoutinesUsageVisible: true,
-     claudeAllowReadingClaudeCodeCredentials: true,
 diff --git a/apps/desktop-tauri/src/styles.css b/apps/desktop-tauri/src/styles.css
 index a7aae88d5a2e..1087f65cd010 100644
 --- a/apps/desktop-tauri/src/styles.css
@@ -6516,7 +6638,7 @@ index a7aae88d5a2e..1087f65cd010 100644
 +  margin: 0;
 +}
 diff --git a/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx b/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx
-index a8ec5a7c4b61..803b34d11ca1 100644
+index 810fd72a231f..1847c44e38cf 100644
 --- a/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx
 +++ b/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx
 @@ -189,6 +189,10 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
@@ -6526,7 +6648,7 @@ index a8ec5a7c4b61..803b34d11ca1 100644
 +    floatBarBatteryStyle: false,
 +    floatBarBatterySlots: [],
 +    floatBarShowRemaining: false,
-+    floatBarFollowProviderOrder: false,
++    floatBarUseProviderOrder: false,
      showAllTokenAccountsInMenu: false,
      enableAnimations: true,
      resetTimeRelative: true,
@@ -6539,7 +6661,7 @@ index a8ec5a7c4b61..803b34d11ca1 100644
      floatBarScale: 100,
      floatBarOrientation: "horizontal",
      floatBarStyle: "floating",
-@@ -227,6 +233,9 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
+@@ -227,9 +233,11 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
      floatBarProviderIds: [],
      floatBarDarkText: false,
      floatBarShowResetInline: false,
@@ -6548,9 +6670,12 @@ index a8ec5a7c4b61..803b34d11ca1 100644
 +    floatBarExhaustedWeekdayTime: false,
      floatBarShowCost: false,
      floatBarShowWeekly: false,
+-    floatBarUseProviderOrder: false,
      claudeDailyRoutinesUsageVisible: true,
+     claudeAllowReadingClaudeCodeCredentials: false,
+     alibabaTokenPlanRegion: "cn",
 diff --git a/apps/desktop-tauri/src/surfaces/settings/tabs/AdvancedTab.test.tsx b/apps/desktop-tauri/src/surfaces/settings/tabs/AdvancedTab.test.tsx
-index 68c238b34045..94c8791979e3 100644
+index 68c238b34045..471dce463c2f 100644
 --- a/apps/desktop-tauri/src/surfaces/settings/tabs/AdvancedTab.test.tsx
 +++ b/apps/desktop-tauri/src/surfaces/settings/tabs/AdvancedTab.test.tsx
 @@ -22,6 +22,10 @@ const settings: SettingsSnapshot = makeSettings({
@@ -6560,12 +6685,12 @@ index 68c238b34045..94c8791979e3 100644
 +  floatBarBatteryStyle: false,
 +  floatBarBatterySlots: [],
 +  floatBarShowRemaining: false,
-+  floatBarFollowProviderOrder: false,
++  floatBarUseProviderOrder: false,
    showAllTokenAccountsInMenu: true,
    menuBarDisplayMode: "compact",
    globalShortcut: "",
 diff --git a/apps/desktop-tauri/src/surfaces/settings/tabs/GeneralTab.test.tsx b/apps/desktop-tauri/src/surfaces/settings/tabs/GeneralTab.test.tsx
-index de5b05217288..07bc50398d52 100644
+index cd93f2786d01..7c355b4b7fb5 100644
 --- a/apps/desktop-tauri/src/surfaces/settings/tabs/GeneralTab.test.tsx
 +++ b/apps/desktop-tauri/src/surfaces/settings/tabs/GeneralTab.test.tsx
 @@ -82,6 +82,10 @@ const settings: SettingsSnapshot = makeSettings({
@@ -6575,7 +6700,7 @@ index de5b05217288..07bc50398d52 100644
 +  floatBarBatteryStyle: false,
 +  floatBarBatterySlots: [],
 +  floatBarShowRemaining: false,
-+  floatBarFollowProviderOrder: false,
++  floatBarUseProviderOrder: false,
    showAllTokenAccountsInMenu: true,
    enableAnimations: true,
    resetTimeRelative: true,
@@ -6588,7 +6713,7 @@ index de5b05217288..07bc50398d52 100644
    floatBarScale: 100,
    floatBarOrientation: "horizontal",
    floatBarStyle: "floating",
-@@ -119,6 +125,9 @@ const settings: SettingsSnapshot = makeSettings({
+@@ -119,9 +125,11 @@ const settings: SettingsSnapshot = makeSettings({
    floatBarProviderIds: [],
    floatBarDarkText: false,
    floatBarShowResetInline: false,
@@ -6597,9 +6722,12 @@ index de5b05217288..07bc50398d52 100644
 +  floatBarExhaustedWeekdayTime: false,
    floatBarShowCost: false,
    floatBarShowWeekly: false,
+-  floatBarUseProviderOrder: false,
    claudeDailyRoutinesUsageVisible: true,
+   claudeAllowReadingClaudeCodeCredentials: false,
+   alibabaTokenPlanRegion: "cn",
 diff --git a/apps/desktop-tauri/src/test/fixtures.ts b/apps/desktop-tauri/src/test/fixtures.ts
-index e4cc77a4d67e..f7902e1a014f 100644
+index ca5a2271c254..61834a9dd5f2 100644
 --- a/apps/desktop-tauri/src/test/fixtures.ts
 +++ b/apps/desktop-tauri/src/test/fixtures.ts
 @@ -79,6 +79,8 @@ export function makeSettings(overrides: Partial<SettingsSnapshot> = {}): Setting
@@ -6611,7 +6739,7 @@ index e4cc77a4d67e..f7902e1a014f 100644
      floatBarScale: 100,
      floatBarOrientation: "horizontal",
      floatBarStyle: "floating",
-@@ -86,8 +88,19 @@ export function makeSettings(overrides: Partial<SettingsSnapshot> = {}): Setting
+@@ -86,8 +88,18 @@ export function makeSettings(overrides: Partial<SettingsSnapshot> = {}): Setting
      floatBarProviderIds: [],
      floatBarDarkText: false,
      floatBarShowResetInline: false,
@@ -6627,19 +6755,18 @@ index e4cc77a4d67e..f7902e1a014f 100644
 +    floatBarPaceTextColor: false,
 +    floatBarPaceTimeDelta: false,
 +    floatBarShowRemaining: false,
-+    floatBarFollowProviderOrder: false,
+     floatBarUseProviderOrder: false,
      claudeDailyRoutinesUsageVisible: true,
      claudeAllowReadingClaudeCodeCredentials: false,
-     alibabaTokenPlanRegion: "cn",
 diff --git a/apps/desktop-tauri/src/types/generated/SettingsSnapshot.ts b/apps/desktop-tauri/src/types/generated/SettingsSnapshot.ts
-index cea5edf8548d..22c5fee08705 100644
+index 58d3f2984161..953a5a4cfb6b 100644
 --- a/apps/desktop-tauri/src/types/generated/SettingsSnapshot.ts
 +++ b/apps/desktop-tauri/src/types/generated/SettingsSnapshot.ts
 @@ -32,7 +32,23 @@ openAiOrganizationId: string,
  /**
   * WorkBuddy User-Agent sent with manual cookies, as saved, or `""`.
   */
--workBuddyUserAgent: string, disableKeychainAccess: boolean, wayfinderGatewayUrl: string, providerMetrics: { [key in string]: string }, floatBarEnabled: boolean, floatBarOpacity: number, floatBarScale: number, floatBarOrientation: string, floatBarStyle: string, floatBarClickThrough: boolean, floatBarProviderIds: Array<string>, floatBarDarkText: boolean, floatBarShowResetInline: boolean, floatBarShowCost: boolean, floatBarShowWeekly: boolean, promoteTrayIcon: boolean, claudeDailyRoutinesUsageVisible: boolean, claudeAllowReadingClaudeCodeCredentials: boolean, alibabaTokenPlanRegion: string, copilotSeatCreditEntitlement: number | null, weeklyProgressWorkDays: number | null, costSummaryDisplayStyle: string, openCodexUsageLogsEnabled: boolean, hideNativeCodexCostWhenOpenCodexPresent: boolean, 
+-workBuddyUserAgent: string, disableKeychainAccess: boolean, wayfinderGatewayUrl: string, providerMetrics: { [key in string]: string }, floatBarEnabled: boolean, floatBarOpacity: number, floatBarScale: number, floatBarOrientation: string, floatBarStyle: string, floatBarClickThrough: boolean, floatBarProviderIds: Array<string>, floatBarDarkText: boolean, floatBarShowResetInline: boolean, floatBarShowCost: boolean, floatBarShowWeekly: boolean, floatBarUseProviderOrder: boolean, promoteTrayIcon: boolean, claudeDailyRoutinesUsageVisible: boolean, claudeAllowReadingClaudeCodeCredentials: boolean, alibabaTokenPlanRegion: string, copilotSeatCreditEntitlement: number | null, weeklyProgressWorkDays: number | null, costSummaryDisplayStyle: string, openCodexUsageLogsEnabled: boolean, hideNativeCodexCostWhenOpenCodexPresent: boolean, 
 +workBuddyUserAgent: string, disableKeychainAccess: boolean, wayfinderGatewayUrl: string, providerMetrics: { [key in string]: string }, floatBarEnabled: boolean, floatBarOpacity: number, floatBarScale: number, floatBarOrientation: string, floatBarStyle: string, floatBarClickThrough: boolean, floatBarProviderIds: Array<string>, floatBarDarkText: boolean, floatBarShowResetInline: boolean, floatBarShowCost: boolean, floatBarShowWeekly: boolean, 
 +/**
 + * Personal: `#RRGGBB` pill tint and its fill opacity.
@@ -6656,20 +6783,20 @@ index cea5edf8548d..22c5fee08705 100644
 +/**
 + * Personal: pace tint / pace delta and remaining-vs-used pill text.
 + */
-+floatBarPaceTextColor: boolean, floatBarPaceTimeDelta: boolean, floatBarShowRemaining: boolean, floatBarFollowProviderOrder: boolean, promoteTrayIcon: boolean, claudeDailyRoutinesUsageVisible: boolean, claudeAllowReadingClaudeCodeCredentials: boolean, alibabaTokenPlanRegion: string, copilotSeatCreditEntitlement: number | null, weeklyProgressWorkDays: number | null, costSummaryDisplayStyle: string, openCodexUsageLogsEnabled: boolean, hideNativeCodexCostWhenOpenCodexPresent: boolean, 
++floatBarPaceTextColor: boolean, floatBarPaceTimeDelta: boolean, floatBarShowRemaining: boolean, floatBarUseProviderOrder: boolean, promoteTrayIcon: boolean, claudeDailyRoutinesUsageVisible: boolean, claudeAllowReadingClaudeCodeCredentials: boolean, alibabaTokenPlanRegion: string, copilotSeatCreditEntitlement: number | null, weeklyProgressWorkDays: number | null, costSummaryDisplayStyle: string, openCodexUsageLogsEnabled: boolean, hideNativeCodexCostWhenOpenCodexPresent: boolean, 
  /**
   * History window as its persisted raw form (`rolling:N`,
   * `month-to-date`, `all`).
 diff --git a/apps/desktop-tauri/src/types/generated/SettingsUpdate.ts b/apps/desktop-tauri/src/types/generated/SettingsUpdate.ts
-index c25537747402..532c715feb2d 100644
+index e9f6d281e463..cd6f48e690be 100644
 --- a/apps/desktop-tauri/src/types/generated/SettingsUpdate.ts
 +++ b/apps/desktop-tauri/src/types/generated/SettingsUpdate.ts
-@@ -53,7 +53,7 @@ providerMetrics?: { [key in string]: string },
+@@ -57,7 +57,7 @@ providerHiddenUsageItemIds?: { [key in string]: Array<string> },
  /**
-  * Map of provider CLI name → stable raw usage-item IDs hidden in the UI.
+  * Map of provider CLI name → accent color `#RRGGBB`; `null` clears the override.
   */
--providerHiddenUsageItemIds?: { [key in string]: Array<string> }, floatBarEnabled?: boolean, floatBarOpacity?: number, floatBarScale?: number, floatBarOrientation?: string, floatBarStyle?: string, floatBarClickThrough?: boolean, floatBarProviderIds?: Array<string>, floatBarDarkText?: boolean, floatBarShowResetInline?: boolean, floatBarShowCost?: boolean, floatBarShowWeekly?: boolean, promoteTrayIcon?: boolean, claudeDailyRoutinesUsageVisible?: boolean, alibabaTokenPlanRegion?: string, 
-+providerHiddenUsageItemIds?: { [key in string]: Array<string> }, floatBarEnabled?: boolean, floatBarOpacity?: number, floatBarBackgroundColor?: string, floatBarBackgroundOpacity?: number, floatBarScale?: number, floatBarOrientation?: string, floatBarStyle?: string, floatBarClickThrough?: boolean, floatBarProviderIds?: Array<string>, floatBarDarkText?: boolean, floatBarShowResetInline?: boolean, floatBarHidePercentWhenExhausted?: boolean, floatBarExhaustedClockTime?: boolean, floatBarExhaustedWeekdayTime?: boolean, floatBarShowCost?: boolean, floatBarShowWeekly?: boolean, floatBarBatteryStyle?: boolean, floatBarBatterySlots?: Array<string>, floatBarBatteryLowPercent?: number, floatBarBatteryFullPercent?: boolean, floatBarPaceTextColor?: boolean, floatBarPaceTimeDelta?: boolean, floatBarShowRemaining?: boolean, floatBarFollowProviderOrder?: boolean, promoteTrayIcon?: boolean, claudeDailyRoutinesUsageVisible?: boolean, alibabaTokenPlanRegion?: string, 
+-providerAccentColors?: { [key in string]: string | null }, floatBarEnabled?: boolean, floatBarOpacity?: number, floatBarScale?: number, floatBarOrientation?: string, floatBarStyle?: string, floatBarClickThrough?: boolean, floatBarProviderIds?: Array<string>, floatBarDarkText?: boolean, floatBarShowResetInline?: boolean, floatBarShowCost?: boolean, floatBarShowWeekly?: boolean, floatBarUseProviderOrder?: boolean, promoteTrayIcon?: boolean, claudeDailyRoutinesUsageVisible?: boolean, alibabaTokenPlanRegion?: string, 
++providerAccentColors?: { [key in string]: string | null }, floatBarEnabled?: boolean, floatBarOpacity?: number, floatBarBackgroundColor?: string, floatBarBackgroundOpacity?: number, floatBarScale?: number, floatBarOrientation?: string, floatBarStyle?: string, floatBarClickThrough?: boolean, floatBarProviderIds?: Array<string>, floatBarDarkText?: boolean, floatBarShowResetInline?: boolean, floatBarHidePercentWhenExhausted?: boolean, floatBarExhaustedClockTime?: boolean, floatBarExhaustedWeekdayTime?: boolean, floatBarShowCost?: boolean, floatBarShowWeekly?: boolean, floatBarBatteryStyle?: boolean, floatBarBatterySlots?: Array<string>, floatBarBatteryLowPercent?: number, floatBarBatteryFullPercent?: boolean, floatBarPaceTextColor?: boolean, floatBarPaceTimeDelta?: boolean, floatBarShowRemaining?: boolean, floatBarUseProviderOrder?: boolean, promoteTrayIcon?: boolean, claudeDailyRoutinesUsageVisible?: boolean, alibabaTokenPlanRegion?: string, 
  /**
   * Optional user-entered Copilot seat AI-credit allowance; `null` clears it.
   */
@@ -6687,10 +6814,10 @@ index ddeab8bbf48e..9ddaed2468ee 100644
  
  ### Provider refresh
 diff --git a/docs/CONFIGURATION.md b/docs/CONFIGURATION.md
-index 23bc5cc22e68..6037b6b1455e 100644
+index aa108105e3d9..35045bdf8fd3 100644
 --- a/docs/CONFIGURATION.md
 +++ b/docs/CONFIGURATION.md
-@@ -239,7 +239,7 @@ With **Local sessions only** on, the desktop app's agent sessions never run `tai
+@@ -242,7 +242,7 @@ With **Local sessions only** on, the desktop app's agent sessions never run `tai
  
  Tailscale discovery runs only a standalone `tailscale.exe` found on `PATH`. The GUI client `tailscale-ipn.exe`, `.cmd`/`.bat` launchers, and symlinks are never executed. If no standalone CLI is found, Tailscale discovery is skipped without an error row.
  
@@ -6699,26 +6826,27 @@ index 23bc5cc22e68..6037b6b1455e 100644
  
  | Key | Values | Default |
  | --- | --- | --- |
-@@ -250,7 +250,8 @@ The float bar section is on this pane too. Every control except the first is dis
+@@ -253,8 +253,9 @@ The float bar section is on this pane too. Every control except the first is dis
  | `float_bar_scale` | 75 to 200 | 100 |
  | `float_bar_show_cost` | on, off | off |
  | `float_bar_show_reset_inline` | on, off | off |
 -| `float_bar_show_weekly` (Show Session and Weekly) | on, off | off |
+ | `float_bar_use_provider_order` (Keep Provider Order) | on, off | off |
 +| `float_bar_background_color` | `#RRGGBB` | `#FFFFFF` |
 +| `float_bar_background_opacity` | 0 to 100 | 8 |
  | `float_bar_dark_text` (Invert Colors) | on, off | off |
  | `float_bar_click_through` | on, off | off |
  
-@@ -357,7 +358,7 @@ These keys are exported (`ALLOWED_PREFERENCES` in `rust/src/settings/preferences
+@@ -361,7 +362,7 @@ These keys are exported (`ALLOWED_PREFERENCES` in `rust/src/settings/preferences
  | Display | `show_pace`, `show_as_used`, `reset_time_relative`, `show_reset_when_exhausted`, `hide_personal_info`, `menu_bar_shows_highest_usage`, `menu_bar_shows_percent`, `menu_bar_icon_style`, `merged_overview_selected_providers`, `merged_overview_all_accounts`, `quota_warning_markers_visible`, `workday_tick_style`, `tray_icon_mode`, `switcher_shows_icons`, `providers_sorted_alphabetically`, `overview_layout`, `menu_bar_display_mode` |
  | Providers | `provider_order`, `enabled_providers`, `provider_metrics`, `provider_quota_warnings` |
  | Look | `theme`, `ui_language`, `ui_language_follows_system`, `window_scale_percent`, `tray_scale_percent`, `tray_panel_style`, `tray_panel_width` |
--| Float bar | `float_bar_opacity`, `float_bar_scale`, `float_bar_orientation`, `float_bar_style`, `float_bar_dark_text`, `float_bar_show_reset_inline`, `float_bar_show_cost`, `float_bar_show_weekly` |
-+| Float bar | `float_bar_opacity`, `float_bar_scale`, `float_bar_orientation`, `float_bar_style`, `float_bar_dark_text`, `float_bar_show_reset_inline`, `float_bar_show_cost`, `float_bar_background_color`, `float_bar_background_opacity` |
+-| Float bar | `float_bar_opacity`, `float_bar_scale`, `float_bar_orientation`, `float_bar_style`, `float_bar_dark_text`, `float_bar_show_reset_inline`, `float_bar_show_cost`, `float_bar_show_weekly`, `float_bar_use_provider_order` |
++| Float bar | `float_bar_opacity`, `float_bar_scale`, `float_bar_orientation`, `float_bar_style`, `float_bar_dark_text`, `float_bar_show_reset_inline`, `float_bar_show_cost`, `float_bar_use_provider_order`, `float_bar_background_color`, `float_bar_background_opacity` |
  | Cost | `cost_reporting_period`, `cost_usage_enabled`, `spend_dashboard_period`, `spend_dashboard_hidden_source_ids`, `preferred_currency_code` |
  | Shortcuts | `switcher_shortcuts` |
  
-@@ -500,6 +501,89 @@ Each `agy` process that Win-CodexBar starts (the version check, the usage report
+@@ -504,6 +505,89 @@ Each `agy` process that Win-CodexBar starts (the version check, the usage report
  
  Other providers keep their own override rules.
  
@@ -6809,10 +6937,10 @@ index 23bc5cc22e68..6037b6b1455e 100644
  
  The CLI `--source` values are `auto`, `web`, `cli` and `oauth` (see `codexbar usage --help`). Which ones a provider supports is defined by its module in `rust/src/providers/`. Upstream also documents `api`; don't copy upstream tables.
 diff --git a/rust/src/locale.rs b/rust/src/locale.rs
-index 0736507fa23f..81d5afe76ec9 100644
+index 7526fcf17ae4..31cbf73693d7 100644
 --- a/rust/src/locale.rs
 +++ b/rust/src/locale.rs
-@@ -1400,8 +1400,10 @@ locale_keys! {
+@@ -1411,8 +1411,10 @@ locale_keys! {
      PanelBlockedByMonthlyLimit,
      FloatBarNoProviders,
      FloatBarRemainingSuffix,
@@ -6823,9 +6951,11 @@ index 0736507fa23f..81d5afe76ec9 100644
  
      // Tauri desktop shell — update banner
      BannerCheckingForUpdates,
-@@ -1583,10 +1585,37 @@ locale_keys! {
+@@ -1593,13 +1595,38 @@ locale_keys! {
+     FloatBarShowResetInline,
      FloatBarShowResetInlineHelper,
      FloatBarShowWeekly,
+-    FloatBarUseProviderOrder,
      FloatBarShowWeeklyHelper,
 +    FloatBarHidePercentWhenExhausted,
 +    FloatBarHidePercentWhenExhaustedHelper,
@@ -6845,8 +6975,8 @@ index 0736507fa23f..81d5afe76ec9 100644
 +    FloatBarPaceTimeDeltaHelper,
 +    FloatBarShowRemainingLabel,
 +    FloatBarShowRemainingHelper,
-+    FloatBarFollowProviderOrderLabel,
-+    FloatBarFollowProviderOrderHelper,
++    FloatBarUseProviderOrder,
+     FloatBarUseProviderOrderHelper,
 +    FloatBarExhaustedClockTime,
 +    FloatBarExhaustedClockTimeHelper,
 +    FloatBarExhaustedWeekdayTime,
@@ -6862,10 +6992,10 @@ index 0736507fa23f..81d5afe76ec9 100644
      // Tauri desktop shell — About / app identity
      AppName,
 diff --git a/rust/src/locale/en-US.ftl b/rust/src/locale/en-US.ftl
-index 8e39b54c50f1..08e9be845910 100644
+index 72c1989ffce3..fc7238fab988 100644
 --- a/rust/src/locale/en-US.ftl
 +++ b/rust/src/locale/en-US.ftl
-@@ -348,8 +348,8 @@ Last30DaysCostFull = Last 30 days: ${ "{:.2}" } • { "{}" } tokens
+@@ -358,8 +358,8 @@ Last30DaysCostFull = Last 30 days: ${ "{:.2}" } • { "{}" } tokens
  ProviderSettingsTitle = Settings
  ProviderAccountsTitle = Accounts
  ProviderOptionsTitle = Options
@@ -6876,7 +7006,7 @@ index 8e39b54c50f1..08e9be845910 100644
  UsageSource = Usage source
  ProviderZedBrowserSession = Browser session
  ProviderZedUsageSourceAutoHelp = Uses the Zed editor credential; browser billing is used only when Browser session is selected.
-@@ -887,6 +887,7 @@ PanelTodayBudget = today
+@@ -898,6 +898,7 @@ PanelTodayBudget = today
  PanelBlockedByMonthlyLimit = Blocked by monthly limit
  FloatBarNoProviders = No providers
  FloatBarRemainingSuffix = remaining
@@ -6884,7 +7014,7 @@ index 8e39b54c50f1..08e9be845910 100644
  BannerCheckingForUpdates = Checking for updates…
  BannerUpdateAvailablePrefix = Update
  BannerDownloadButton = Download
-@@ -1046,10 +1047,37 @@ FloatBarShowResetInline = Show Reset Time Inline
+@@ -1057,12 +1058,37 @@ FloatBarShowResetInline = Show Reset Time Inline
  FloatBarShowResetInlineHelper = Shows the reset time beside each provider percentage with a reset icon.
  FloatBarShowWeekly = Show Session and Weekly
  FloatBarShowWeeklyHelper = Shows the session (5-hour) usage first and the weekly usage beside it in each pill.
@@ -6906,8 +7036,8 @@ index 8e39b54c50f1..08e9be845910 100644
 +FloatBarPaceTimeDeltaHelper = Show Float Bar hover pace deltas as time ahead or behind (e.g. +24m) instead of percentage points.
 +FloatBarShowRemainingLabel = Show remaining
 +FloatBarShowRemainingHelper = Show Float Bar usage as remaining quota instead of used quota.
-+FloatBarFollowProviderOrderLabel = Use custom provider order
-+FloatBarFollowProviderOrderHelper = Show Float Bar providers in your custom drag-reorder sequence instead of by usage. Turn off to return to usage order.
+ FloatBarUseProviderOrder = Keep Provider Order
+ FloatBarUseProviderOrderHelper = Shows providers in your provider order instead of sorting them by usage.
 +FloatBarExhaustedClockTime = Show Reset as Clock Time
 +FloatBarExhaustedClockTimeHelper = Show the reset as M/D HH:MM (HH:MM on the same day) instead of a remaining countdown.
 +FloatBarExhaustedWeekdayTime = Show Weekday Instead of Date
@@ -6922,14 +7052,14 @@ index 8e39b54c50f1..08e9be845910 100644
  AppName = CodexBar
  SettingsWindowTitle = CodexBar Settings
  ErrorPrefix = Error:
-@@ -1948,3 +1976,5 @@ AcknowledgementsAuthor = Author
+@@ -1977,3 +2003,5 @@ AcknowledgementsAuthor = Author
  AcknowledgementsAuthors = Authors
  AcknowledgementsLicense = License
  AcknowledgementsStandardText = Standard license text. This package ships no license file.
 +
 +FloatBarThirtyDayShort = 30d
 diff --git a/rust/src/locale/es-MX.ftl b/rust/src/locale/es-MX.ftl
-index 0581e3bc36cd..baf8086f9b09 100644
+index 2aa20b8d00b3..bccd4c2e2c43 100644
 --- a/rust/src/locale/es-MX.ftl
 +++ b/rust/src/locale/es-MX.ftl
 @@ -312,8 +312,8 @@ Last30DaysCostFull = Últimos 30 días: ${ "{:.2}" } • { "{}" } tokens
@@ -6943,7 +7073,7 @@ index 0581e3bc36cd..baf8086f9b09 100644
  UsageSource = Fuente de uso
  ProviderZedBrowserSession = Sesión del navegador
  ProviderZedUsageSourceAutoHelp = Usa la credencial del editor de Zed; la facturación del navegador solo se usa al seleccionar «Sesión del navegador».
-@@ -783,6 +783,24 @@ SettingsHistoryBack = Atrás
+@@ -800,6 +800,22 @@ SettingsHistoryBack = Atrás
  SettingsHistoryForward = Adelante
  ShowAsUsedLabel = Mostrar como usado
  ShowAsUsedHelper = Mostrar barras de uso como consumido en lugar de restante.
@@ -6963,12 +7093,10 @@ index 0581e3bc36cd..baf8086f9b09 100644
 +FloatBarPaceTimeDeltaHelper = Muestra los deltas de ritmo al pasar el cursor como tiempo de adelanto o retraso (p. ej. +24m) en lugar de puntos porcentuales.
 +FloatBarShowRemainingLabel = Mostrar restante
 +FloatBarShowRemainingHelper = Muestra el uso de la barra flotante como cuota restante en lugar de la cuota usada.
-+FloatBarFollowProviderOrderLabel = Usar orden personalizado de proveedores
-+FloatBarFollowProviderOrderHelper = Muestra los proveedores de la barra flotante en tu secuencia personalizada de arrastre en lugar de por uso. Desactívalo para volver al orden por uso.
  ShowAllTokenAccountsLabel = Mostrar todas las cuentas de token
  ShowAllTokenAccountsHelper = Listar todas las cuentas de token en los menús de proveedores en lugar de colapsarlas.
  HighlightMenuCardsOnHoverLabel = Resaltar las tarjetas del menú al pasar el cursor
-@@ -909,6 +927,7 @@ PanelTodayBudget = hoy
+@@ -926,6 +942,7 @@ PanelTodayBudget = hoy
  PanelBlockedByMonthlyLimit = Bloqueado por el límite mensual
  FloatBarNoProviders = Sin proveedores
  FloatBarRemainingSuffix = restante
@@ -6976,7 +7104,7 @@ index 0581e3bc36cd..baf8086f9b09 100644
  BannerCheckingForUpdates = Buscando actualizaciones…
  BannerUpdateAvailablePrefix = Actualización
  BannerDownloadButton = Descargar
-@@ -1945,3 +1964,16 @@ AcknowledgementsAuthor = Autor
+@@ -1974,3 +1991,16 @@ AcknowledgementsAuthor = Autor
  AcknowledgementsAuthors = Autores
  AcknowledgementsLicense = Licencia
  AcknowledgementsStandardText = Texto de licencia estándar. El paquete no incluye un archivo de licencia.
@@ -6994,7 +7122,7 @@ index 0581e3bc36cd..baf8086f9b09 100644
 +FloatBarExhaustedWeekdayTime = Mostrar día de la semana en lugar de la fecha
 +FloatBarExhaustedWeekdayTimeHelper = Muestra lun, mar, mié en lugar de la fecha cuando el restablecimiento cae en la próxima semana.
 diff --git a/rust/src/locale/ja-JP.ftl b/rust/src/locale/ja-JP.ftl
-index be18e028e8c5..ce0d5b1c34c6 100644
+index 8bbe248d8a8e..0b256354b8ab 100644
 --- a/rust/src/locale/ja-JP.ftl
 +++ b/rust/src/locale/ja-JP.ftl
 @@ -312,8 +312,8 @@ Last30DaysCostFull = 過去30日間：${ "{:.2}" } • { "{}" }トークン
@@ -7008,7 +7136,7 @@ index be18e028e8c5..ce0d5b1c34c6 100644
  UsageSource = 使用量ソース
  ProviderZedBrowserSession = ブラウザーセッション
  ProviderZedUsageSourceAutoHelp = Zed エディターの認証情報を使用します。ブラウザー課金を使うのは「ブラウザーセッション」を選択した場合のみです。
-@@ -725,6 +725,24 @@ SettingsHistoryBack = 戻る
+@@ -726,6 +726,22 @@ SettingsHistoryBack = 戻る
  SettingsHistoryForward = 進む
  ShowAsUsedLabel = 消費済みで表示
  ShowAsUsedHelper = 使用量バーを残量ではなく消費済みで表示。
@@ -7028,12 +7156,10 @@ index be18e028e8c5..ce0d5b1c34c6 100644
 +FloatBarPaceTimeDeltaHelper = ホバーのペース増減をポイントではなく前後の時間（例: +24m）で表示します。
 +FloatBarShowRemainingLabel = 残りを表示
 +FloatBarShowRemainingHelper = フローティングバーの使用量を、使用済みではなく残りの割り当てとして表示します。
-+FloatBarFollowProviderOrderLabel = カスタムプロバイダー順を使用
-+FloatBarFollowProviderOrderHelper = フローティングバーのプロバイダーを、使用量順ではなくドラッグで並べ替えたカスタム順で表示します。オフにすると使用量順に戻ります。
  ShowAllTokenAccountsLabel = すべてのトークンアカウントを表示
  ShowAllTokenAccountsHelper = プロバイダーメニューでトークンアカウントを折りたたまず全表示。
  HighlightMenuCardsOnHoverLabel = ホバー時にメニューカードをハイライト
-@@ -851,6 +869,7 @@ PanelTodayBudget = 今日
+@@ -852,6 +868,7 @@ PanelTodayBudget = 今日
  PanelBlockedByMonthlyLimit = 月間上限によりブロック中
  FloatBarNoProviders = プロバイダーなし
  FloatBarRemainingSuffix = 残り
@@ -7041,7 +7167,7 @@ index be18e028e8c5..ce0d5b1c34c6 100644
  BannerCheckingForUpdates = 更新を確認中…
  BannerUpdateAvailablePrefix = 更新
  BannerDownloadButton = ダウンロード
-@@ -1053,6 +1072,9 @@ DevinOrganizationPlaceholder = org/acme
+@@ -1064,6 +1081,9 @@ DevinOrganizationPlaceholder = org/acme
  ErrorPrefix = エラー：
  FloatBarClickThrough = クリック透過
  FloatBarClickThroughHelper = マウスクリックを背後のウィンドウへ通し、完全なオーバーレイとして動作します。
@@ -7051,7 +7177,7 @@ index be18e028e8c5..ce0d5b1c34c6 100644
  FloatBarInvertColors = 色を反転
  FloatBarInvertColorsHelper = 明るい背景向けに、明るいガラス上の暗い文字へ切り替えます。
  FloatBarOpacity = 不透明度
-@@ -1946,3 +1968,12 @@ AcknowledgementsAuthor = 作者
+@@ -1975,3 +1995,12 @@ AcknowledgementsAuthor = 作者
  AcknowledgementsAuthors = 作者
  AcknowledgementsLicense = ライセンス
  AcknowledgementsStandardText = 標準のライセンス文です。このパッケージにはライセンスファイルが含まれていません。
@@ -7065,7 +7191,7 @@ index be18e028e8c5..ce0d5b1c34c6 100644
 +FloatBarExhaustedWeekdayTime = 日付の代わりに曜日を表示
 +FloatBarExhaustedWeekdayTimeHelper = リセットが今後 1 週間以内なら、日付の代わりに月・火・水と表示します。
 diff --git a/rust/src/locale/ko-KR.ftl b/rust/src/locale/ko-KR.ftl
-index 0d790e44e00a..f53c6836fd37 100644
+index 37cbe6131986..a5931c1f204d 100644
 --- a/rust/src/locale/ko-KR.ftl
 +++ b/rust/src/locale/ko-KR.ftl
 @@ -312,8 +312,8 @@ Last30DaysCostFull = 최근 30일: ${ "{:.2}" } • { "{}" } 토큰
@@ -7079,7 +7205,7 @@ index 0d790e44e00a..f53c6836fd37 100644
  UsageSource = 사용량 소스
  ProviderZedBrowserSession = 브라우저 세션
  ProviderZedUsageSourceAutoHelp = Zed 편집기 자격 증명을 사용하며, 브라우저 결제 정보는 브라우저 세션을 선택한 경우에만 사용합니다.
-@@ -909,6 +909,7 @@ PanelTodayBudget = 오늘
+@@ -926,6 +926,7 @@ PanelTodayBudget = 오늘
  PanelBlockedByMonthlyLimit = 월간 한도로 차단됨
  FloatBarNoProviders = 공급자 없음
  FloatBarRemainingSuffix = 남음
@@ -7087,7 +7213,7 @@ index 0d790e44e00a..f53c6836fd37 100644
  BannerCheckingForUpdates = 업데이트 확인 중…
  BannerUpdateAvailablePrefix = 업데이트
  BannerDownloadButton = 다운로드
-@@ -1945,3 +1946,33 @@ AcknowledgementsAuthor = 작성자
+@@ -1974,3 +1975,31 @@ AcknowledgementsAuthor = 작성자
  AcknowledgementsAuthors = 작성자
  AcknowledgementsLicense = 라이선스
  AcknowledgementsStandardText = 표준 라이선스 텍스트입니다. 이 패키지에는 라이선스 파일이 없습니다.
@@ -7113,8 +7239,6 @@ index 0d790e44e00a..f53c6836fd37 100644
 +FloatBarPaceTimeDeltaHelper = 호버의 페이스 증감을 퍼센트 포인트 대신 앞뒤 시간(예: +24m)으로 표시합니다.
 +FloatBarShowRemainingLabel = 남은 사용량 표시
 +FloatBarShowRemainingHelper = 플로팅 바 사용량을 사용한 할당량 대신 남은 할당량으로 표시합니다.
-+FloatBarFollowProviderOrderLabel = 사용자 지정 제공업체 순서 사용
-+FloatBarFollowProviderOrderHelper = 플로팅 바 제공업체를 사용량 순서 대신 드래그로 지정한 사용자 지정 순서대로 표시합니다. 끄면 사용량 순서로 돌아갑니다.
 +FloatBarExhaustedClockTime = 리셋을 시각으로 표시
 +FloatBarExhaustedClockTimeHelper = 남은 시간 대신 M/D HH:MM 형식으로 표시합니다 (같은 날은 HH:MM).
 +FloatBarExhaustedWeekdayTime = 요일로 표시
@@ -7122,10 +7246,10 @@ index 0d790e44e00a..f53c6836fd37 100644
 +
 +FloatBarThirtyDayShort = 30일
 diff --git a/rust/src/locale/pt-BR.ftl b/rust/src/locale/pt-BR.ftl
-index 2ee2df3953ba..3ccad628cdb3 100644
+index 8fd3549a59a9..52acb81756c3 100644
 --- a/rust/src/locale/pt-BR.ftl
 +++ b/rust/src/locale/pt-BR.ftl
-@@ -1947,3 +1947,38 @@ AcknowledgementsAuthor = Autor
+@@ -1976,3 +1976,36 @@ AcknowledgementsAuthor = Autor
  AcknowledgementsAuthors = Autores
  AcknowledgementsLicense = Licença
  AcknowledgementsStandardText = Texto padrão da licença. O pacote não inclui arquivo de licença.
@@ -7159,16 +7283,14 @@ index 2ee2df3953ba..3ccad628cdb3 100644
 +FloatBarPaceTimeDeltaHelper = Mostra as diferenças de ritmo ao passar o mouse na Float Bar como tempo à frente ou atrás (ex.: +24m) em vez de pontos percentuais.
 +FloatBarShowRemainingLabel = Mostrar restante
 +FloatBarShowRemainingHelper = Mostra o uso na Float Bar como cota restante em vez de cota usada.
-+FloatBarFollowProviderOrderLabel = Usar ordem personalizada de provedores
-+FloatBarFollowProviderOrderHelper = Mostra os provedores na Float Bar na sua ordem personalizada em vez da ordem por uso. Desative para voltar à ordem por uso.
 +FloatBarBackgroundColor = Cor de fundo
 +FloatBarBackgroundOpacity = Opacidade do fundo
 +FloatBarResetBackground = Redefinir fundo
 diff --git a/rust/src/locale/ru-RU.ftl b/rust/src/locale/ru-RU.ftl
-index 52a2ced8db31..9c633f23582c 100644
+index 2ec40961317c..9d16c1e3f124 100644
 --- a/rust/src/locale/ru-RU.ftl
 +++ b/rust/src/locale/ru-RU.ftl
-@@ -348,8 +348,8 @@ Last30DaysCostFull = За последние 30 дней: токены ${ "{:.2
+@@ -358,8 +358,8 @@ Last30DaysCostFull = За последние 30 дней: токены ${ "{:.2
  ProviderSettingsTitle = Настройки
  ProviderAccountsTitle = Счета
  ProviderOptionsTitle = Опции
@@ -7179,7 +7301,7 @@ index 52a2ced8db31..9c633f23582c 100644
  UsageSource = Источник использования
  ProviderZedBrowserSession = Сеанс браузера
  ProviderZedUsageSourceAutoHelp = Используются учетные данные редактора Zed; данные браузерного биллинга применяются только при выборе сеанса браузера.
-@@ -761,6 +761,24 @@ SettingsHistoryBack = Назад
+@@ -772,6 +772,22 @@ SettingsHistoryBack = Назад
  SettingsHistoryForward = Вперёд
  ShowAsUsedLabel = Показать как использовался
  ShowAsUsedHelper = Отображение полос использования как израсходованных, а не как оставшихся.
@@ -7199,12 +7321,10 @@ index 52a2ced8db31..9c633f23582c 100644
 +FloatBarPaceTimeDeltaHelper = Показывать дельты темпа при наведении как опережение или отставание во времени (например +24m) вместо процентных пунктов.
 +FloatBarShowRemainingLabel = Показывать остаток
 +FloatBarShowRemainingHelper = Показывать использование в плавающей панели как оставшуюся квоту вместо использованной.
-+FloatBarFollowProviderOrderLabel = Использовать свой порядок провайдеров
-+FloatBarFollowProviderOrderHelper = Показывать провайдеров плавающей панели в вашем порядке перетаскивания, а не по использованию. Выключите, чтобы вернуться к порядку по использованию.
  ShowAllTokenAccountsLabel = Показать все токены-аккаунты
  ShowAllTokenAccountsHelper = Перечислите все учетные записи токенов в меню провайдера, а не сворачивайте их.
  HighlightMenuCardsOnHoverLabel = Подсвечивать карточки меню при наведении
-@@ -887,6 +905,7 @@ PanelTodayBudget = сегодня
+@@ -898,6 +914,7 @@ PanelTodayBudget = сегодня
  PanelBlockedByMonthlyLimit = Заблокировано месячным лимитом
  FloatBarNoProviders = Нет провайдеров
  FloatBarRemainingSuffix = оставшееся
@@ -7212,7 +7332,7 @@ index 52a2ced8db31..9c633f23582c 100644
  BannerCheckingForUpdates = Проверка обновлений…
  BannerUpdateAvailablePrefix = Обновить
  BannerDownloadButton = Скачать
-@@ -1050,6 +1069,9 @@ FloatBarInvertColors = Инвертировать цвета
+@@ -1063,6 +1080,9 @@ FloatBarInvertColors = Инвертировать цвета
  FloatBarInvertColorsHelper = Переключение на темный текст на светлом стекле для получения яркого фона.
  FloatBarClickThrough = Пропускать клики
  FloatBarClickThroughHelper = Щелчки мыши передаются в окно внизу — чистый режим наложения.
@@ -7222,7 +7342,7 @@ index 52a2ced8db31..9c633f23582c 100644
  AppName = CodexBar
  SettingsWindowTitle = Настройки CodexBar
  ErrorPrefix = Ошибка:
-@@ -1946,3 +1968,12 @@ AcknowledgementsAuthor = Автор
+@@ -1975,3 +1995,12 @@ AcknowledgementsAuthor = Автор
  AcknowledgementsAuthors = Авторы
  AcknowledgementsLicense = Лицензия
  AcknowledgementsStandardText = Стандартный текст лицензии. Пакет не содержит файла лицензии.
@@ -7236,10 +7356,10 @@ index 52a2ced8db31..9c633f23582c 100644
 +FloatBarExhaustedWeekdayTime = Показывать день недели вместо даты
 +FloatBarExhaustedWeekdayTimeHelper = Показывать пн, вт, ср вместо даты, если сброс наступит в течение следующей недели.
 diff --git a/rust/src/locale/tests.rs b/rust/src/locale/tests.rs
-index e64f47c8f27e..8071faa7efe4 100644
+index e64f47c8f27e..6a28bc64edb9 100644
 --- a/rust/src/locale/tests.rs
 +++ b/rust/src/locale/tests.rs
-@@ -1,6 +1,222 @@
+@@ -1,6 +1,216 @@
  use super::*;
  use std::collections::HashSet;
  
@@ -7302,23 +7422,17 @@ index e64f47c8f27e..8071faa7efe4 100644
 +}
 +
 +#[test]
-+fn float_bar_follow_provider_order_locale_values() {
-+    // The Float Bar "follow provider order" option ships in every supported
++fn float_bar_use_provider_order_locale_values() {
++    // The Float Bar "keep provider order" option ships in every supported
 +    // locale. A missing catalog entry falls back to en-US, so a non-English
 +    // match means the key is absent from that locale file.
 +    assert_eq!(
-+        get_text(
-+            Language::English,
-+            LocaleKey::FloatBarFollowProviderOrderLabel
-+        ),
-+        "Use custom provider order"
++        get_text(Language::English, LocaleKey::FloatBarUseProviderOrder),
++        "Keep Provider Order"
 +    );
 +    assert_eq!(
-+        get_text(
-+            Language::English,
-+            LocaleKey::FloatBarFollowProviderOrderHelper
-+        ),
-+        "Show Float Bar providers in your custom drag-reorder sequence instead of by usage. Turn off to return to usage order."
++        get_text(Language::English, LocaleKey::FloatBarUseProviderOrderHelper),
++        "Shows providers in your provider order instead of sorting them by usage."
 +    );
 +
 +    for lang in [
@@ -7331,13 +7445,13 @@ index e64f47c8f27e..8071faa7efe4 100644
 +        Language::Turkish,
 +    ] {
 +        assert_ne!(
-+            get_text(lang, LocaleKey::FloatBarFollowProviderOrderLabel),
-+            "Use custom provider order",
++            get_text(lang, LocaleKey::FloatBarUseProviderOrder),
++            "Keep Provider Order",
 +            "{lang:?} label untranslated"
 +        );
 +        assert_ne!(
-+            get_text(lang, LocaleKey::FloatBarFollowProviderOrderHelper),
-+            "Show Float Bar providers in your custom drag-reorder sequence instead of by usage. Turn off to return to usage order.",
++            get_text(lang, LocaleKey::FloatBarUseProviderOrderHelper),
++            "Shows providers in your provider order instead of sorting them by usage.",
 +            "{lang:?} helper untranslated"
 +        );
 +    }
@@ -7463,10 +7577,10 @@ index e64f47c8f27e..8071faa7efe4 100644
  fn test_japanese_tray_panel_locale_values_are_translated() {
      // CUA-verified English strings that must not appear in the Japanese tray panel.
 diff --git a/rust/src/locale/tr-TR.ftl b/rust/src/locale/tr-TR.ftl
-index b1380e3faf24..0c0f7dcb6645 100644
+index 9dbf801134b5..68215315f2cd 100644
 --- a/rust/src/locale/tr-TR.ftl
 +++ b/rust/src/locale/tr-TR.ftl
-@@ -761,6 +761,24 @@ SettingsHistoryBack = Geri
+@@ -772,6 +772,22 @@ SettingsHistoryBack = Geri
  SettingsHistoryForward = İleri
  ShowAsUsedLabel = Kullanılan olarak göster
  ShowAsUsedHelper = Kullanım çubuklarını kalan yerine tüketilen olarak göster.
@@ -7486,12 +7600,10 @@ index b1380e3faf24..0c0f7dcb6645 100644
 +FloatBarPaceTimeDeltaHelper = Hover'daki tempo deltalarını yüzde puan yerine öne/geriye zaman olarak gösterir (örn. +24m).
 +FloatBarShowRemainingLabel = Kalanı göster
 +FloatBarShowRemainingHelper = Kayan çubuk kullanımını kullanılan kota yerine kalan kota olarak göster.
-+FloatBarFollowProviderOrderLabel = Özel sağlayıcı sırasını kullan
-+FloatBarFollowProviderOrderHelper = Kayan çubuk sağlayıcılarını kullanıma göre değil, sürükleyerek belirlediğiniz özel sırayla göster. Kullanım sırasına dönmek için kapatın.
  ShowAllTokenAccountsLabel = Tüm token hesaplarını göster
  ShowAllTokenAccountsHelper = Sağlayıcı menülerinde token hesaplarını daraltmak yerine tümünü listele.
  HighlightMenuCardsOnHoverLabel = Üzerine gelindiğinde menü kartlarını vurgula
-@@ -1946,3 +1964,17 @@ AcknowledgementsAuthor = Yazar
+@@ -1975,3 +1991,17 @@ AcknowledgementsAuthor = Yazar
  AcknowledgementsAuthors = Yazarlar
  AcknowledgementsLicense = Lisans
  AcknowledgementsStandardText = Standart lisans metni. Paket bir lisans dosyası içermiyor.
@@ -7510,10 +7622,10 @@ index b1380e3faf24..0c0f7dcb6645 100644
 +FloatBarBackgroundOpacity = Arka plan opaklığı
 +FloatBarResetBackground = Arka planı sıfırla
 diff --git a/rust/src/locale/uk-UA.ftl b/rust/src/locale/uk-UA.ftl
-index 6e714863ebe9..7e12a88a9ad4 100644
+index 9c5a2011ea71..289494f467f6 100644
 --- a/rust/src/locale/uk-UA.ftl
 +++ b/rust/src/locale/uk-UA.ftl
-@@ -1945,3 +1945,38 @@ AcknowledgementsAuthor = Автор
+@@ -1974,3 +1974,36 @@ AcknowledgementsAuthor = Автор
  AcknowledgementsAuthors = Автори
  AcknowledgementsLicense = Ліцензія
  AcknowledgementsStandardText = Стандартний текст ліцензії. Пакет не містить файлу ліцензії.
@@ -7547,13 +7659,11 @@ index 6e714863ebe9..7e12a88a9ad4 100644
 +FloatBarPaceTimeDeltaHelper = Показувати відхилення темпу при наведенні на плаваючу панель як час попереду або позаду (напр., +24m) замість відсоткових пунктів.
 +FloatBarShowRemainingLabel = Показувати залишок
 +FloatBarShowRemainingHelper = Показувати використання в плаваючій панелі як залишок квоти замість використаної квоти.
-+FloatBarFollowProviderOrderLabel = Власний порядок постачальників
-+FloatBarFollowProviderOrderHelper = Показувати постачальників у плаваючій панелі у вашому власному порядку, а не за використанням. Вимкніть, щоб повернутися до порядку за використанням.
 +FloatBarBackgroundColor = Колір фону
 +FloatBarBackgroundOpacity = Непрозорість фону
 +FloatBarResetBackground = Скинути фон
 diff --git a/rust/src/locale/zh-CN.ftl b/rust/src/locale/zh-CN.ftl
-index 2b93a0e5a264..18fd77b91680 100644
+index e426d3b4b90b..29115a9a10ac 100644
 --- a/rust/src/locale/zh-CN.ftl
 +++ b/rust/src/locale/zh-CN.ftl
 @@ -312,8 +312,8 @@ Last30DaysCostFull = 近 30 天：${ "{:.2}" } • { "{}" } tokens
@@ -7567,7 +7677,7 @@ index 2b93a0e5a264..18fd77b91680 100644
  UsageSource = 用量来源
  ProviderZedBrowserSession = 浏览器会话
  ProviderZedUsageSourceAutoHelp = 使用 Zed 编辑器凭据；仅在选择“浏览器会话”时使用浏览器账单。
-@@ -725,6 +725,24 @@ SettingsHistoryBack = 后退
+@@ -726,6 +726,22 @@ SettingsHistoryBack = 后退
  SettingsHistoryForward = 前进
  ShowAsUsedLabel = 显示为已用
  ShowAsUsedHelper = 以已使用百分比而非剩余显示用量条。
@@ -7587,12 +7697,10 @@ index 2b93a0e5a264..18fd77b91680 100644
 +FloatBarPaceTimeDeltaHelper = 将悬停中的节奏增量显示为前后时间（例如 +24m），而不是百分点。
 +FloatBarShowRemainingLabel = 显示剩余量
 +FloatBarShowRemainingHelper = 将悬浮栏的使用量显示为剩余额度，而不是已使用额度。
-+FloatBarFollowProviderOrderLabel = 使用自定义服务商顺序
-+FloatBarFollowProviderOrderHelper = 悬浮栏服务商按自定义拖拽顺序显示，而不是按使用量排序。关闭后恢复按使用量排序。
  ShowAllTokenAccountsLabel = 显示所有令牌账户
  ShowAllTokenAccountsHelper = 在服务商菜单中列出所有令牌账户，而不是折叠显示。
  HighlightMenuCardsOnHoverLabel = 鼠标悬停时高亮菜单卡片
-@@ -851,6 +869,7 @@ PanelTodayBudget = 今日
+@@ -852,6 +868,7 @@ PanelTodayBudget = 今日
  PanelBlockedByMonthlyLimit = 已被月度限额阻止
  FloatBarNoProviders = 无提供商
  FloatBarRemainingSuffix = 剩余
@@ -7600,7 +7708,7 @@ index 2b93a0e5a264..18fd77b91680 100644
  BannerCheckingForUpdates = 正在检查更新…
  BannerUpdateAvailablePrefix = 更新
  BannerDownloadButton = 下载
-@@ -1050,6 +1069,9 @@ FloatBarInvertColors = 反转颜色
+@@ -1063,6 +1080,9 @@ FloatBarInvertColors = 反转颜色
  FloatBarInvertColorsHelper = 在明亮背景下切换为浅色玻璃上的深色文字。
  FloatBarClickThrough = 点击穿透
  FloatBarClickThroughHelper = 鼠标点击穿透到下方的窗口——纯叠加模式。
@@ -7610,7 +7718,7 @@ index 2b93a0e5a264..18fd77b91680 100644
  AppName = CodexBar
  SettingsWindowTitle = CodexBar 设置
  ErrorPrefix = 错误：
-@@ -1946,3 +1968,12 @@ AcknowledgementsAuthor = 作者
+@@ -1975,3 +1995,12 @@ AcknowledgementsAuthor = 作者
  AcknowledgementsAuthors = 作者
  AcknowledgementsLicense = 许可证
  AcknowledgementsStandardText = 标准许可证文本。该软件包未附带许可证文件。
@@ -7624,7 +7732,7 @@ index 2b93a0e5a264..18fd77b91680 100644
 +FloatBarExhaustedWeekdayTime = 显示星期而非日期
 +FloatBarExhaustedWeekdayTimeHelper = 重置在接下来一周内时，显示周一、周二、周三而不是日期。
 diff --git a/rust/src/locale/zh-TW.ftl b/rust/src/locale/zh-TW.ftl
-index a039e609fc7e..8689f2acc7ea 100644
+index b7d13b300fc7..5ee6cd1515aa 100644
 --- a/rust/src/locale/zh-TW.ftl
 +++ b/rust/src/locale/zh-TW.ftl
 @@ -312,8 +312,8 @@ Last30DaysCostFull = 近 30 天：${ "{:.2}" } • { "{}" } tokens
@@ -7638,7 +7746,7 @@ index a039e609fc7e..8689f2acc7ea 100644
  UsageSource = 用量來源
  ProviderZedBrowserSession = 瀏覽器工作階段
  ProviderZedUsageSourceAutoHelp = 使用 Zed 編輯器憑證；只有選擇「瀏覽器工作階段」時才使用瀏覽器帳單。
-@@ -725,6 +725,24 @@ SettingsHistoryBack = 上一頁
+@@ -726,6 +726,22 @@ SettingsHistoryBack = 上一頁
  SettingsHistoryForward = 下一頁
  ShowAsUsedLabel = 顯示為已用
  ShowAsUsedHelper = 以已使用百分比而非剩餘顯示用量條。
@@ -7658,12 +7766,10 @@ index a039e609fc7e..8689f2acc7ea 100644
 +FloatBarPaceTimeDeltaHelper = 將懸停中的節奏增量顯示為前後時間（例如 +24m），而不是百分點。
 +FloatBarShowRemainingLabel = 顯示剩餘量
 +FloatBarShowRemainingHelper = 將懸浮列的使用量顯示為剩餘額度，而不是已使用額度。
-+FloatBarFollowProviderOrderLabel = 使用自訂提供者順序
-+FloatBarFollowProviderOrderHelper = 懸浮列的提供者依照自訂拖曳順序顯示，而不是依使用量排序。關閉後恢復依使用量排序。
  ShowAllTokenAccountsLabel = 顯示所有權杖賬戶
  ShowAllTokenAccountsHelper = 在提供者選單中列出所有權杖賬戶，而不是摺疊顯示。
  HighlightMenuCardsOnHoverLabel = 滑鼠停留時反白選單卡片
-@@ -851,6 +869,7 @@ PanelTodayBudget = 今日
+@@ -852,6 +868,7 @@ PanelTodayBudget = 今日
  PanelBlockedByMonthlyLimit = 已被月度限額阻擋
  FloatBarNoProviders = 無提供商
  FloatBarRemainingSuffix = 剩餘
@@ -7671,7 +7777,7 @@ index a039e609fc7e..8689f2acc7ea 100644
  BannerCheckingForUpdates = 正在檢查更新…
  BannerUpdateAvailablePrefix = 更新
  BannerDownloadButton = 下載
-@@ -1050,6 +1069,9 @@ FloatBarInvertColors = 反轉顏色
+@@ -1063,6 +1080,9 @@ FloatBarInvertColors = 反轉顏色
  FloatBarInvertColorsHelper = 在明亮背景下切換為淺色玻璃上的深色文字。
  FloatBarClickThrough = 點擊穿透
  FloatBarClickThroughHelper = 滑鼠點擊穿透到下方的視窗——純疊加模式。
@@ -7681,7 +7787,7 @@ index a039e609fc7e..8689f2acc7ea 100644
  AppName = CodexBar
  SettingsWindowTitle = CodexBar 設定
  ErrorPrefix = 錯誤：
-@@ -1946,3 +1968,12 @@ AcknowledgementsAuthor = 作者
+@@ -1975,3 +1995,12 @@ AcknowledgementsAuthor = 作者
  AcknowledgementsAuthors = 作者
  AcknowledgementsLicense = 授權條款
  AcknowledgementsStandardText = 標準授權條款文字。此套件未附授權檔案。
@@ -7695,10 +7801,10 @@ index a039e609fc7e..8689f2acc7ea 100644
 +FloatBarExhaustedWeekdayTime = 顯示星期而非日期
 +FloatBarExhaustedWeekdayTimeHelper = 重置落在未來一週內時，顯示週一、週二、週三而不是日期。
 diff --git a/rust/src/settings.rs b/rust/src/settings.rs
-index 3018958d635f..7275e0f898ee 100755
+index 09d71a3e722e..aa7086b9101a 100755
 --- a/rust/src/settings.rs
 +++ b/rust/src/settings.rs
-@@ -457,6 +457,17 @@ pub struct Settings {
+@@ -466,6 +466,17 @@ pub struct Settings {
      #[serde(default = "default_float_bar_opacity")]
      pub float_bar_opacity: u8,
  
@@ -7716,7 +7822,7 @@ index 3018958d635f..7275e0f898ee 100755
      /// Floating-bar visual scale, in the inclusive range 75..=200.
      #[serde(default = "default_float_bar_scale")]
      pub float_bar_scale: u8,
-@@ -487,6 +498,30 @@ pub struct Settings {
+@@ -496,6 +507,30 @@ pub struct Settings {
      #[serde(default)]
      pub float_bar_show_reset_inline: bool,
  
@@ -7747,10 +7853,12 @@ index 3018958d635f..7275e0f898ee 100755
      /// When true, show local cost summaries in the floating bar.
      #[serde(default)]
      pub float_bar_show_cost: bool,
-@@ -496,6 +531,51 @@ pub struct Settings {
+@@ -505,8 +540,48 @@ pub struct Settings {
      #[serde(default)]
      pub float_bar_show_weekly: bool,
  
+-    /// When true, the floating bar keeps the user's provider order instead
+-    /// of sorting providers by usage.
 +    /// Display usage as battery cells instead of percentage numbers in the floating bar
 +    #[serde(default)]
 +    pub float_bar_battery_style: bool,
@@ -7793,13 +7901,10 @@ index 3018958d635f..7275e0f898ee 100755
 +    /// usage-descending. An empty custom order keeps usage order. Because the
 +    /// custom sequence itself has no reset UI, turning this off is the way
 +    /// back to usage-descending.
-+    #[serde(default)]
-+    pub float_bar_follow_provider_order: bool,
-+
-     /// Promote the tray icon out of the Windows hidden-icons overflow area.
-     /// Only has effect on Windows 11 (build ≥ 22000); silently ignored elsewhere.
-     /// Defaults on so upgrades keep the icon pinned to the taskbar notification area.
-@@ -683,6 +763,17 @@ fn default_float_bar_style() -> String {
+     #[serde(default)]
+     pub float_bar_use_provider_order: bool,
+ 
+@@ -697,6 +772,17 @@ fn default_float_bar_style() -> String {
      "floating".to_string()
  }
  
@@ -7817,7 +7922,7 @@ index 3018958d635f..7275e0f898ee 100755
  /// Clamp the floating-bar opacity to the supported range.
  ///
  /// Opacity values below 30% would make the bar effectively invisible, so we
-@@ -715,6 +806,39 @@ pub fn normalize_float_bar_style(value: &str) -> String {
+@@ -729,6 +815,39 @@ pub fn normalize_float_bar_style(value: &str) -> String {
      }
  }
  
@@ -7857,7 +7962,7 @@ index 3018958d635f..7275e0f898ee 100755
  /// Canonicalize a requested provider display order.
  ///
  /// Keeps requested provider IDs that map to a real [`ProviderId`], drops
-@@ -912,6 +1036,8 @@ impl Default for Settings {
+@@ -928,6 +1047,8 @@ impl Default for Settings {
              share_usage_with_cli: false,
              float_bar_enabled: false,
              float_bar_opacity: default_float_bar_opacity(),
@@ -7866,7 +7971,7 @@ index 3018958d635f..7275e0f898ee 100755
              float_bar_scale: default_float_bar_scale(),
              float_bar_orientation: default_float_bar_orientation(),
              float_bar_style: default_float_bar_style(),
-@@ -919,8 +1045,19 @@ impl Default for Settings {
+@@ -935,8 +1056,18 @@ impl Default for Settings {
              float_bar_provider_ids: Vec::new(),
              float_bar_dark_text: false,
              float_bar_show_reset_inline: false,
@@ -7882,15 +7987,14 @@ index 3018958d635f..7275e0f898ee 100755
 +            float_bar_pace_text_color: false,
 +            float_bar_pace_time_delta: false,
 +            float_bar_show_remaining: false,
-+            float_bar_follow_provider_order: false,
+             float_bar_use_provider_order: false,
              promote_tray_icon: true,
              claude_daily_routines_usage_visible: true,
-             claude_allow_reading_claude_code_credentials: false,
 diff --git a/rust/src/settings/preferences_document.rs b/rust/src/settings/preferences_document.rs
-index e8060b15a05f..8075c6fb13e6 100644
+index 3dab348d2801..4a6f772346e2 100644
 --- a/rust/src/settings/preferences_document.rs
 +++ b/rust/src/settings/preferences_document.rs
-@@ -142,6 +142,19 @@ const ALLOWED_PREFERENCES: &[(&str, Validator)] = &[
+@@ -147,6 +147,18 @@ const ALLOWED_PREFERENCES: &[(&str, Validator)] = &[
      ("float_bar_show_reset_inline", typed::<bool>),
      ("float_bar_show_cost", typed::<bool>),
      ("float_bar_show_weekly", typed::<bool>),
@@ -7906,11 +8010,10 @@ index e8060b15a05f..8075c6fb13e6 100644
 +    ("float_bar_pace_text_color", typed::<bool>),
 +    ("float_bar_pace_time_delta", typed::<bool>),
 +    ("float_bar_show_remaining", typed::<bool>),
-+    ("float_bar_follow_provider_order", typed::<bool>),
+     ("float_bar_use_provider_order", typed::<bool>),
      ("cost_reporting_period", cost_reporting_period),
      ("cost_usage_enabled", typed::<bool>),
-     ("spend_dashboard_period", cost_reporting_period),
-@@ -244,6 +257,31 @@ fn refresh_interval_secs(value: &Value) -> bool {
+@@ -250,6 +262,31 @@ fn refresh_interval_secs(value: &Value) -> bool {
          .is_some_and(|secs| secs == 0 || (60..=86_400).contains(&secs))
  }
  
@@ -7943,10 +8046,10 @@ index e8060b15a05f..8075c6fb13e6 100644
      value
          .as_f64()
 diff --git a/rust/src/settings/raw.rs b/rust/src/settings/raw.rs
-index 77844bd555e4..6916776ac38f 100644
+index f4ba5b96d011..9bb604031e6c 100644
 --- a/rust/src/settings/raw.rs
 +++ b/rust/src/settings/raw.rs
-@@ -344,6 +344,10 @@ pub(super) struct RawSettings {
+@@ -346,6 +346,10 @@ pub(super) struct RawSettings {
      float_bar_enabled: bool,
      #[serde(default = "default_float_bar_opacity")]
      float_bar_opacity: u8,
@@ -7957,7 +8060,7 @@ index 77844bd555e4..6916776ac38f 100644
      #[serde(default = "default_float_bar_scale")]
      float_bar_scale: u8,
      #[serde(default = "default_float_bar_orientation")]
-@@ -359,9 +363,31 @@ pub(super) struct RawSettings {
+@@ -361,10 +365,30 @@ pub(super) struct RawSettings {
      #[serde(default)]
      float_bar_show_reset_inline: bool,
      #[serde(default)]
@@ -7970,7 +8073,7 @@ index 77844bd555e4..6916776ac38f 100644
      float_bar_show_cost: bool,
      #[serde(default)]
      float_bar_show_weekly: bool,
-+    #[serde(default)]
+     #[serde(default)]
 +    float_bar_battery_style: bool,
 +    #[serde(default)]
 +    float_bar_battery_slots: Vec<String>,
@@ -7985,11 +8088,10 @@ index 77844bd555e4..6916776ac38f 100644
 +    #[serde(default)]
 +    float_bar_show_remaining: bool,
 +    #[serde(default)]
-+    float_bar_follow_provider_order: bool,
+     float_bar_use_provider_order: bool,
      #[serde(default = "default_true")]
      promote_tray_icon: bool,
-     #[serde(default = "default_true")]
-@@ -511,6 +537,8 @@ impl Default for RawSettings {
+@@ -518,6 +542,8 @@ impl Default for RawSettings {
              share_usage_with_cli: s.share_usage_with_cli,
              float_bar_enabled: s.float_bar_enabled,
              float_bar_opacity: s.float_bar_opacity,
@@ -7998,7 +8100,7 @@ index 77844bd555e4..6916776ac38f 100644
              float_bar_scale: s.float_bar_scale,
              float_bar_orientation: s.float_bar_orientation,
              float_bar_style: s.float_bar_style,
-@@ -518,8 +546,19 @@ impl Default for RawSettings {
+@@ -525,8 +551,18 @@ impl Default for RawSettings {
              float_bar_provider_ids: s.float_bar_provider_ids,
              float_bar_dark_text: s.float_bar_dark_text,
              float_bar_show_reset_inline: s.float_bar_show_reset_inline,
@@ -8014,11 +8116,10 @@ index 77844bd555e4..6916776ac38f 100644
 +            float_bar_pace_text_color: s.float_bar_pace_text_color,
 +            float_bar_pace_time_delta: s.float_bar_pace_time_delta,
 +            float_bar_show_remaining: s.float_bar_show_remaining,
-+            float_bar_follow_provider_order: s.float_bar_follow_provider_order,
+             float_bar_use_provider_order: s.float_bar_use_provider_order,
              promote_tray_icon: s.promote_tray_icon,
              claude_daily_routines_usage_visible: s.claude_daily_routines_usage_visible,
-             claude_allow_reading_claude_code_credentials: s
-@@ -880,6 +919,12 @@ impl From<RawSettings> for Settings {
+@@ -891,6 +927,12 @@ impl From<RawSettings> for Settings {
              share_usage_with_cli: raw.share_usage_with_cli,
              float_bar_enabled: raw.float_bar_enabled,
              float_bar_opacity: clamp_float_bar_opacity(raw.float_bar_opacity),
@@ -8031,7 +8132,7 @@ index 77844bd555e4..6916776ac38f 100644
              float_bar_scale: clamp_float_bar_scale(raw.float_bar_scale),
              float_bar_orientation: normalize_float_bar_orientation(&raw.float_bar_orientation),
              float_bar_style: normalize_float_bar_style(&raw.float_bar_style),
-@@ -887,8 +932,21 @@ impl From<RawSettings> for Settings {
+@@ -898,8 +940,20 @@ impl From<RawSettings> for Settings {
              float_bar_provider_ids: canonicalize_provider_id_list(raw.float_bar_provider_ids),
              float_bar_dark_text: raw.float_bar_dark_text,
              float_bar_show_reset_inline: raw.float_bar_show_reset_inline,
@@ -8049,12 +8150,11 @@ index 77844bd555e4..6916776ac38f 100644
 +            float_bar_pace_text_color: raw.float_bar_pace_text_color,
 +            float_bar_pace_time_delta: raw.float_bar_pace_time_delta,
 +            float_bar_show_remaining: raw.float_bar_show_remaining,
-+            float_bar_follow_provider_order: raw.float_bar_follow_provider_order,
+             float_bar_use_provider_order: raw.float_bar_use_provider_order,
              promote_tray_icon: raw.promote_tray_icon,
              claude_daily_routines_usage_visible: raw.claude_daily_routines_usage_visible,
-             claude_allow_reading_claude_code_credentials: raw
 diff --git a/rust/src/settings/tests.rs b/rust/src/settings/tests.rs
-index 9dfff5f51ae4..2b4029b4a991 100644
+index c2ce27d37fbe..4f2baedeafe0 100644
 --- a/rust/src/settings/tests.rs
 +++ b/rust/src/settings/tests.rs
 @@ -36,6 +36,12 @@ fn test_settings_default() {
@@ -8066,7 +8166,7 @@ index 9dfff5f51ae4..2b4029b4a991 100644
 +    assert!(!settings.float_bar_pace_text_color);
 +    assert!(!settings.float_bar_pace_time_delta);
 +    assert!(!settings.float_bar_show_remaining);
-+    assert!(!settings.float_bar_follow_provider_order);
++    assert!(!settings.float_bar_use_provider_order);
      assert!(!settings.predictive_pace_warning_enabled);
      assert_eq!(settings.predictive_pace_warning_lead_hours, 0);
      assert!(!settings.credential_expiry_notifications_enabled);
@@ -8139,18 +8239,18 @@ index 9dfff5f51ae4..2b4029b4a991 100644
 +}
 +
 +#[test]
-+fn test_float_bar_follow_provider_order_serde_default_and_round_trip() {
++fn test_float_bar_use_provider_order_serde_default_and_round_trip() {
 +    let defaulted: Settings = serde_json::from_str(r#"{ "enabled_providers": [] }"#)
-+        .expect("missing float_bar_follow_provider_order should deserialize to false");
-+    assert!(!defaulted.float_bar_follow_provider_order);
++        .expect("missing float_bar_use_provider_order should deserialize to false");
++    assert!(!defaulted.float_bar_use_provider_order);
 +
-+    let enabled: Settings = serde_json::from_str(r#"{ "float_bar_follow_provider_order": true }"#)
-+        .expect("explicit float_bar_follow_provider_order true parses");
-+    assert!(enabled.float_bar_follow_provider_order);
++    let enabled: Settings = serde_json::from_str(r#"{ "float_bar_use_provider_order": true }"#)
++        .expect("explicit float_bar_use_provider_order true parses");
++    assert!(enabled.float_bar_use_provider_order);
 +
 +    let serialized = serde_json::to_string(&enabled).expect("serialize");
 +    let round_tripped: Settings = serde_json::from_str(&serialized).expect("deserialize");
-+    assert!(round_tripped.float_bar_follow_provider_order);
++    assert!(round_tripped.float_bar_use_provider_order);
 +}
 +
 +#[test]
@@ -8195,8 +8295,8 @@ index 9dfff5f51ae4..2b4029b4a991 100644
 +        float_bar_exhausted_weekday_time: true,
          float_bar_show_cost: true,
          float_bar_show_weekly: true,
-         ..Settings::default()
-@@ -544,6 +655,9 @@ fn float_bar_settings_round_trip_through_raw() {
+         float_bar_use_provider_order: true,
+@@ -545,6 +656,9 @@ fn float_bar_settings_round_trip_through_raw() {
      assert_eq!(back.float_bar_provider_ids, vec!["claude", "codex"]);
      assert!(back.float_bar_dark_text);
      assert!(back.float_bar_show_reset_inline);
@@ -8205,4 +8305,4 @@ index 9dfff5f51ae4..2b4029b4a991 100644
 +    assert!(back.float_bar_exhausted_weekday_time);
      assert!(back.float_bar_show_cost);
      assert!(back.float_bar_show_weekly);
- }
+     assert!(back.float_bar_use_provider_order);

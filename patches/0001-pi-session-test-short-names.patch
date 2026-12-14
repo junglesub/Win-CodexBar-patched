@@ -16,7 +16,7 @@ Claude-Session: https://claude.ai/code/session_01JYUCUBkcwD8mwbjrqJvjA9
  1 file changed, 4 insertions(+), 2 deletions(-)
 
 diff --git a/rust/src/pi_session_cost/tests.rs b/rust/src/pi_session_cost/tests.rs
-index a381d46faadc..bf7bc43963a7 100644
+index ae6a372378cd..3c6abd41c15f 100644
 --- a/rust/src/pi_session_cost/tests.rs
 +++ b/rust/src/pi_session_cost/tests.rs
 @@ -733,8 +733,10 @@ fn configured_roots_include_explicit_pi_and_omp_profile_sources() {
