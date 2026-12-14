@@ -41,7 +41,7 @@ Current upstream base: see `fork/upstream-base`.
 | `0101-test-and-toolchain-fixes` | Clippy and test-fixture fixes for the fork's toolchain | not sent (needs the pinned toolchain to verify) |
 | `0102-claude-cli-without-oauth-fallback` | Claude CLI source never falls back to OAuth; workspace-trust prompt reported | no (policy) |
 | `0103-antigravity-local-only` | Remote OAuth compiled out, `agy` CLI usage, keep last good snapshot | no (policy) |
-| `0104-usage-pace-lanes` | Elapsed/reset times, per-lane pace in provider detail, hidden Codex Spark rows | parts, later |
+| `0104-usage-pace-lanes` | Elapsed/reset times, per-lane pace for the Float Bar, hidden Codex Spark rows | parts, later |
 | `0105-float-bar` | Three-slot used-quota strip and Float Bar options | options maybe (opt-in redesign) |
 | `9001-fork-identity-updater` | Updater that follows this fork's latest release, URLs, installer metadata, release scripts, the fork's README, AGENTS "This fork" section, privacy and clone instructions | no |
 

@@ -3,20 +3,18 @@ From: junglesub <junglesub@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 16:33:21 +0000
 Subject: [PATCH] Show per-lane pace with elapsed and reset times
 
-Pace snapshots carry elapsed and reset-remaining seconds, and provider
-detail and usage snapshots expose per-lane labels and pace for the weekly
-and monthly lanes. Pushed usage updates also drop hidden Codex Spark rows.
+Pace snapshots carry elapsed and reset-remaining seconds, and usage
+snapshots carry pace for the weekly and monthly lanes. Pushed usage
+updates also drop hidden Codex Spark rows.
 ---
  .../src-tauri/src/commands/bridge.rs          | 69 ++++++++++++++
- .../fixtures/provider_detail_empty.json       |  5 +
- .../bridge/fixtures/provider_detail_full.json |  7 ++
+ .../bridge/fixtures/provider_detail_full.json |  2 +
  .../fixtures/usage_presentation_default.json  |  2 +
  .../fixtures/usage_presentation_full.json     |  4 +
  .../fixtures/usage_snapshot_default.json      |  2 +
  .../bridge/fixtures/usage_snapshot_full.json  |  4 +
  .../src/commands/bridge/wire_shape_tests.rs   |  4 +
- .../src-tauri/src/commands/provider_detail.rs | 18 ++++
- .../commands/providers_wire_shape_tests.rs    | 12 +++
+ .../commands/providers_wire_shape_tests.rs    |  2 +
  apps/desktop-tauri/src-tauri/src/events.rs    |  8 +-
  .../src/components/MenuCard.test.tsx          | 34 +++----
  .../components/MenuCardOpenAIUsage.test.tsx   |  2 +
@@ -27,20 +25,12 @@ and monthly lanes. Pushed usage updates also drop hidden Codex Spark rows.
  apps/desktop-tauri/src/lib/paceAux.test.ts    | 93 +++++++++++++++++++
  apps/desktop-tauri/src/lib/paceAux.ts         | 83 +++++++++++++++++
  apps/desktop-tauri/src/lib/trayProviders.ts   |  2 +
- .../src/proof/fixtures/bridgeData.ts          |  5 +
  .../src/proof/fixtures/common.ts              |  2 +
  .../src/proof/fixtures/scenarios.ts           |  2 +
  .../src/surfaces/TrayPanel.test.tsx           |  2 +
- .../providers/ProviderDetailPane.test.tsx     |  5 +
- .../providers/providerDetailFormat.test.ts    |  5 +
- .../providers/providerDetailPaneState.test.ts |  5 +
- .../sections/MenuBarMetricSection.test.tsx    |  5 +
  .../sections/UsageDetailsSection.test.tsx     |  4 +
- .../UsageItemVisibilitySection.test.tsx       |  5 +
- .../providers/sections/UsageSection.test.tsx  |  5 +
  apps/desktop-tauri/src/test/fixtures.ts       |  2 +
  .../src/types/generated/PaceSnapshot.ts       |  8 ++
- .../src/types/generated/ProviderDetail.ts     | 16 +++-
  .../ProviderUsagePresentationSnapshot.ts      |  9 ++
  .../types/generated/ProviderUsageSnapshot.ts  |  9 ++
  rust/src/cli/serve/dashboard/snapshot.rs      |  6 ++
@@ -56,12 +46,12 @@ and monthly lanes. Pushed usage updates also drop hidden Codex Spark rows.
  rust/src/locale/zh-CN.ftl                     |  3 +
  rust/src/locale/zh-TW.ftl                     |  3 +
  rust/src/notifications/tests.rs               |  2 +
- 49 files changed, 502 insertions(+), 21 deletions(-)
+ 39 files changed, 415 insertions(+), 19 deletions(-)
  create mode 100644 apps/desktop-tauri/src/lib/paceAux.test.ts
  create mode 100644 apps/desktop-tauri/src/lib/paceAux.ts
 
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge.rs b/apps/desktop-tauri/src-tauri/src/commands/bridge.rs
-index 56de925c1a7a..08fe681cd9a2 100644
+index 56de925c1a7a..8187861809d6 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge.rs
 +++ b/apps/desktop-tauri/src-tauri/src/commands/bridge.rs
 @@ -272,6 +272,12 @@ pub struct PaceSnapshot {
@@ -156,9 +146,9 @@ index 56de925c1a7a..08fe681cd9a2 100644
              })
          });
          let secondary_pace = secondary_pace.flatten();
-+        // Personal-only: per-lane pace snapshots so the menu card and the
-+        // Settings detail pane can show 5h / weekly / monthly pace side by
-+        // side instead of the primary lane only.
++        // Personal-only: per-lane pace snapshots so the Float Bar can show
++        // 5h / weekly / monthly pace side by side instead of the primary lane
++        // only.
 +        let secondary_pace_snapshot = allows_pace
 +            .then(|| lane_pace_snapshot(usage.secondary.as_ref(), 10080))
 +            .flatten();
@@ -182,39 +172,11 @@ index 56de925c1a7a..08fe681cd9a2 100644
              quota_refresh_failed: false,
              account_organization: usage.account_organization.clone(),
              tray_status_label: None,
-diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/provider_detail_empty.json b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/provider_detail_empty.json
-index b0490062d289..b9c0a91a72ba 100644
---- a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/provider_detail_empty.json
-+++ b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/provider_detail_empty.json
-@@ -29,8 +29,13 @@
-   "inventory": [],
-   "displayDetails": [],
-   "subscription": null,
-+  "sessionLabel": null,
-+  "weeklyLabel": null,
-+  "tertiaryLabel": null,
-   "cost": null,
-   "pace": null,
-+  "secondaryPace": null,
-+  "tertiaryPace": null,
-   "lastError": null,
-   "errorState": null,
-   "dashboardUrl": null,
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/provider_detail_full.json b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/provider_detail_full.json
-index 888b0bad1ab0..8e737509ff84 100644
+index 888b0bad1ab0..c9f9ba99dc76 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/provider_detail_full.json
 +++ b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/provider_detail_full.json
-@@ -148,6 +148,9 @@
-     "renewsAtIsDateOnly": true,
-     "expiresAtIsDateOnly": false
-   },
-+  "sessionLabel": "Session",
-+  "weeklyLabel": "Weekly",
-+  "tertiaryLabel": "Monthly",
-   "cost": {
-     "used": 12.5,
-     "limit": 100.0,
-@@ -171,6 +174,8 @@
+@@ -171,6 +171,8 @@
      "etaSeconds": null,
      "expectedUsedPercent": 24.5,
      "actualUsedPercent": 25.0,
@@ -223,15 +185,6 @@ index 888b0bad1ab0..8e737509ff84 100644
      "monthlyLimitBlock": null
    },
    "openAiApiUsage": {
-@@ -178,6 +183,8 @@
-     "projectId": "proj_abc",
-     "daily": []
-   },
-+  "secondaryPace": null,
-+  "tertiaryPace": null,
-   "lastError": "Rate limited",
-   "errorState": "expiredSession",
-   "dashboardUrl": "https://example.com/dashboard",
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/usage_presentation_default.json b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/usage_presentation_default.json
 index 16d5c47f76fc..15d922dc0be5 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/usage_presentation_default.json
@@ -319,101 +272,11 @@ index d04f8331becc..de3e82bc5c48 100644
          quota_refresh_failed: true,
          account_organization: Some("Acme".to_string()),
          tray_status_label: Some("25% used".to_string()),
-diff --git a/apps/desktop-tauri/src-tauri/src/commands/provider_detail.rs b/apps/desktop-tauri/src-tauri/src/commands/provider_detail.rs
-index 4bfc97b4d00a..0248728ffa78 100644
---- a/apps/desktop-tauri/src-tauri/src/commands/provider_detail.rs
-+++ b/apps/desktop-tauri/src-tauri/src/commands/provider_detail.rs
-@@ -60,6 +60,10 @@ pub struct ProviderDetail {
-     pub display_details: Vec<ProviderDisplayDetailSnapshot>,
-     /// Plan renewal / expiry dates for the Settings usage preview.
-     pub subscription: Option<SubscriptionMetadataSnapshot>,
-+    /// Personal-only: lane labels backing the per-lane pace section.
-+    pub session_label: Option<String>,
-+    pub weekly_label: Option<String>,
-+    pub tertiary_label: Option<String>,
- 
-     // Cost / pace.
-     pub cost: Option<CostSnapshotBridge>,
-@@ -76,6 +80,10 @@ pub struct ProviderDetail {
-     #[serde(skip_serializing_if = "Option::is_none")]
-     #[ts(optional)]
-     pub open_ai_api_usage: Option<OpenAiApiUsageSnapshot>,
-+    /// Personal-only: per-lane pace for the weekly lane.
-+    pub secondary_pace: Option<PaceSnapshot>,
-+    /// Personal-only: per-lane pace for the monthly lane.
-+    pub tertiary_pace: Option<PaceSnapshot>,
- 
-     // Error / state.
-     pub last_error: Option<String>,
-@@ -275,6 +283,9 @@ pub(crate) fn build_provider_detail(
-             })
-             .collect(),
-         primary_metric_label: provider.menu_bar_primary_label(),
-+        session_label: None,
-+        weekly_label: None,
-+        tertiary_label: None,
-         extra_rate_windows: Vec::new(),
-         usage_items: Vec::new(),
-         hidden_usage_item_ids: settings.hidden_usage_item_ids(id),
-@@ -285,6 +296,8 @@ pub(crate) fn build_provider_detail(
-         pace: None,
-         pace_authoritative: true,
-         open_ai_api_usage: None,
-+        secondary_pace: None,
-+        tertiary_pace: None,
-         last_error: None,
-         error_state: None,
-         dashboard_url: dashboard_url.clone(),
-@@ -372,6 +385,9 @@ pub(crate) fn merge_cached_snapshot_at<Tz: TimeZone>(
-         detail.primary_label = snapshot.primary_label.clone();
-         detail.secondary_label = snapshot.secondary_label.clone();
-         detail.tertiary = snapshot.tertiary.clone();
-+        detail.session_label = snapshot.primary_label.clone();
-+        detail.weekly_label = snapshot.secondary_label.clone();
-+        detail.tertiary_label = snapshot.tertiary_label.clone();
-         detail.extra_rate_windows = snapshot.extra_rate_windows.clone();
-         detail.inventory = snapshot.inventory.clone();
-         detail.display_details = snapshot.display_details.clone();
-@@ -379,6 +395,8 @@ pub(crate) fn merge_cached_snapshot_at<Tz: TimeZone>(
-         detail.cost = snapshot.cost.clone();
-         detail.pace = snapshot.pace.clone();
-         detail.open_ai_api_usage = snapshot.open_ai_api_usage.clone();
-+        detail.secondary_pace = snapshot.secondary_pace.clone();
-+        detail.tertiary_pace = snapshot.tertiary_pace.clone();
-         let paces = window_pace_details_in(snapshot, now, tz);
-         detail.window_paces = (!paces.is_empty()).then_some(paces);
-     }
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/providers_wire_shape_tests.rs b/apps/desktop-tauri/src-tauri/src/commands/providers_wire_shape_tests.rs
-index 96fd5d630a3d..fd0c15c73f8b 100644
+index 96fd5d630a3d..bfd3f89dc8f6 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/providers_wire_shape_tests.rs
 +++ b/apps/desktop-tauri/src-tauri/src/commands/providers_wire_shape_tests.rs
-@@ -83,10 +83,15 @@ fn empty_provider_detail() -> ProviderDetail {
-         inventory: Vec::new(),
-         display_details: Vec::new(),
-         subscription: None,
-+        session_label: None,
-+        weekly_label: None,
-+        tertiary_label: None,
-         cost: None,
-         pace_authoritative: true,
-         pace: None,
-         open_ai_api_usage: None,
-+        secondary_pace: None,
-+        tertiary_pace: None,
-         last_error: None,
-         error_state: None,
-         dashboard_url: None,
-@@ -166,6 +171,9 @@ fn full_provider_detail() -> ProviderDetail {
-             renews_at_is_date_only: true,
-             expires_at_is_date_only: false,
-         }),
-+        session_label: Some("Session".to_string()),
-+        weekly_label: Some("Weekly".to_string()),
-+        tertiary_label: Some("Monthly".to_string()),
-         cost: Some(CostSnapshotBridge {
-             used: 12.5,
-             limit: Some(100.0),
-@@ -194,6 +202,8 @@ fn full_provider_detail() -> ProviderDetail {
+@@ -194,6 +194,8 @@ fn full_provider_detail() -> ProviderDetail {
              eta_seconds: None,
              expected_used_percent: 24.5,
              actual_used_percent: 25.0,
@@ -422,15 +285,6 @@ index 96fd5d630a3d..fd0c15c73f8b 100644
              monthly_limit_block: None,
          }),
          open_ai_api_usage: Some(OpenAiApiUsageSnapshot {
-@@ -201,6 +211,8 @@ fn full_provider_detail() -> ProviderDetail {
-             project_id: Some("proj_abc".to_string()),
-             daily: Vec::new(),
-         }),
-+        secondary_pace: None,
-+        tertiary_pace: None,
-         last_error: Some("Rate limited".to_string()),
-         error_state: Some(ProviderStateKind::ExpiredSession),
-         dashboard_url: Some("https://example.com/dashboard".to_string()),
 diff --git a/apps/desktop-tauri/src-tauri/src/events.rs b/apps/desktop-tauri/src-tauri/src/events.rs
 index 673346329f36..75a460ab88a3 100644
 --- a/apps/desktop-tauri/src-tauri/src/events.rs
@@ -826,22 +680,6 @@ index 4bb4e7971f07..3a66b01f89af 100644
      accountOrganization: null,
      trayStatusLabel: null,
      fetchDurationMs: null,
-diff --git a/apps/desktop-tauri/src/proof/fixtures/bridgeData.ts b/apps/desktop-tauri/src/proof/fixtures/bridgeData.ts
-index 5591cfae14c5..ff36e77e8c20 100644
---- a/apps/desktop-tauri/src/proof/fixtures/bridgeData.ts
-+++ b/apps/desktop-tauri/src/proof/fixtures/bridgeData.ts
-@@ -155,6 +155,11 @@ export function providerDetail(
-     usageItems: [],
-     hiddenUsageItemIds: [],
-     subscription: snapshot?.subscription ?? null,
-+    sessionLabel: null,
-+    weeklyLabel: null,
-+    tertiaryLabel: null,
-+    secondaryPace: null,
-+    tertiaryPace: null,
-     cost: snapshot?.cost ?? null,
-     pace: snapshot?.pace ?? null,
-     paceAuthoritative: snapshot?.paceAuthoritative,
 diff --git a/apps/desktop-tauri/src/proof/fixtures/common.ts b/apps/desktop-tauri/src/proof/fixtures/common.ts
 index 168a72d7e17b..d4f2a14f1375 100644
 --- a/apps/desktop-tauri/src/proof/fixtures/common.ts
@@ -881,70 +719,6 @@ index 9ffad8056d3c..810fd72a231f 100644
      accountOrganization: null,
      trayStatusLabel: null,
      fetchDurationMs: null,
-diff --git a/apps/desktop-tauri/src/surfaces/settings/providers/ProviderDetailPane.test.tsx b/apps/desktop-tauri/src/surfaces/settings/providers/ProviderDetailPane.test.tsx
-index 871560168b89..970a71494387 100644
---- a/apps/desktop-tauri/src/surfaces/settings/providers/ProviderDetailPane.test.tsx
-+++ b/apps/desktop-tauri/src/surfaces/settings/providers/ProviderDetailPane.test.tsx
-@@ -130,6 +130,11 @@ function detail(id: string, extra: Partial<ProviderDetail> = {}): ProviderDetail
-     inventory: [],
-     displayDetails: [],
-     subscription: null,
-+    sessionLabel: null,
-+    weeklyLabel: null,
-+    tertiaryLabel: null,
-+    secondaryPace: null,
-+    tertiaryPace: null,
-     cost: null,
-     pace: null,
-     lastError: null,
-diff --git a/apps/desktop-tauri/src/surfaces/settings/providers/providerDetailFormat.test.ts b/apps/desktop-tauri/src/surfaces/settings/providers/providerDetailFormat.test.ts
-index 041b21f5ccc3..4999fb2e9534 100644
---- a/apps/desktop-tauri/src/surfaces/settings/providers/providerDetailFormat.test.ts
-+++ b/apps/desktop-tauri/src/surfaces/settings/providers/providerDetailFormat.test.ts
-@@ -41,6 +41,11 @@ function baseDetail(over: Partial<ProviderDetail> = {}): ProviderDetail {
-     inventory: [],
-     displayDetails: [],
-     subscription: null,
-+    sessionLabel: null,
-+    weeklyLabel: null,
-+    tertiaryLabel: null,
-+    secondaryPace: null,
-+    tertiaryPace: null,
-     cost: null,
-     pace: null,
-     lastError: null,
-diff --git a/apps/desktop-tauri/src/surfaces/settings/providers/providerDetailPaneState.test.ts b/apps/desktop-tauri/src/surfaces/settings/providers/providerDetailPaneState.test.ts
-index 8e28e078b995..76c95a7abc0a 100644
---- a/apps/desktop-tauri/src/surfaces/settings/providers/providerDetailPaneState.test.ts
-+++ b/apps/desktop-tauri/src/surfaces/settings/providers/providerDetailPaneState.test.ts
-@@ -48,6 +48,11 @@ function baseDetail(id = "claude"): ProviderDetail {
-     inventory: [],
-     displayDetails: [],
-     subscription: null,
-+    sessionLabel: null,
-+    weeklyLabel: null,
-+    tertiaryLabel: null,
-+    secondaryPace: null,
-+    tertiaryPace: null,
-     cost: null,
-     pace: null,
-     lastError: null,
-diff --git a/apps/desktop-tauri/src/surfaces/settings/providers/sections/MenuBarMetricSection.test.tsx b/apps/desktop-tauri/src/surfaces/settings/providers/sections/MenuBarMetricSection.test.tsx
-index 08041763f108..83f91454d4ae 100644
---- a/apps/desktop-tauri/src/surfaces/settings/providers/sections/MenuBarMetricSection.test.tsx
-+++ b/apps/desktop-tauri/src/surfaces/settings/providers/sections/MenuBarMetricSection.test.tsx
-@@ -39,6 +39,11 @@ function provider(extra = true): ProviderDetail {
-     inventory: [],
-     displayDetails: [],
-     subscription: null,
-+    sessionLabel: null,
-+    weeklyLabel: null,
-+    tertiaryLabel: null,
-+    secondaryPace: null,
-+    tertiaryPace: null,
-     cost: null,
-     pace: null,
-     lastError: null,
 diff --git a/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageDetailsSection.test.tsx b/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageDetailsSection.test.tsx
 index d6eac5a9bf80..4a0dce9da2f3 100644
 --- a/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageDetailsSection.test.tsx
@@ -967,38 +741,6 @@ index d6eac5a9bf80..4a0dce9da2f3 100644
            monthlyLimitBlock: null,
            stage: deltaPercent < 0 ? "behind" : "ahead",
            deltaPercent,
-diff --git a/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageItemVisibilitySection.test.tsx b/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageItemVisibilitySection.test.tsx
-index 8654e26e3c9a..f501fc7744f7 100644
---- a/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageItemVisibilitySection.test.tsx
-+++ b/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageItemVisibilitySection.test.tsx
-@@ -38,6 +38,11 @@ function provider(): ProviderDetail {
-     inventory: [],
-     displayDetails: [],
-     subscription: null,
-+    sessionLabel: null,
-+    weeklyLabel: null,
-+    tertiaryLabel: null,
-+    secondaryPace: null,
-+    tertiaryPace: null,
-     cost: null,
-     pace: null,
-     lastError: null,
-diff --git a/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageSection.test.tsx b/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageSection.test.tsx
-index 0dd065427045..677d7ca590b8 100644
---- a/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageSection.test.tsx
-+++ b/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageSection.test.tsx
-@@ -56,6 +56,11 @@ function provider(): ProviderDetail {
-     inventory: [],
-     displayDetails: [],
-     subscription: null,
-+    sessionLabel: null,
-+    weeklyLabel: null,
-+    tertiaryLabel: null,
-+    secondaryPace: null,
-+    tertiaryPace: null,
-     cost: null,
-     pace: null,
-     lastError: null,
 diff --git a/apps/desktop-tauri/src/test/fixtures.ts b/apps/desktop-tauri/src/test/fixtures.ts
 index 3f85163f84c3..ca5a2271c254 100644
 --- a/apps/desktop-tauri/src/test/fixtures.ts
@@ -1030,40 +772,6 @@ index 4793574e3577..c5faa9af0d89 100644
 +resetsInSeconds: number, 
  /**
   * Block of the window this pace comes from (upstream hides its pace).
-  */
-diff --git a/apps/desktop-tauri/src/types/generated/ProviderDetail.ts b/apps/desktop-tauri/src/types/generated/ProviderDetail.ts
-index 56b4183775f7..420af01ca12e 100644
---- a/apps/desktop-tauri/src/types/generated/ProviderDetail.ts
-+++ b/apps/desktop-tauri/src/types/generated/ProviderDetail.ts
-@@ -59,7 +59,11 @@ primaryMetricLabel: string | null, extraRateWindows: Array<NamedRateWindowSnapsh
- /**
-  * Plan renewal / expiry dates for the Settings usage preview.
-  */
--subscription: SubscriptionMetadataSnapshot | null, cost: CostSnapshotBridge | null, pace: PaceSnapshot | null, 
-+subscription: SubscriptionMetadataSnapshot | null, 
-+/**
-+ * Personal-only: lane labels backing the per-lane pace section.
-+ */
-+sessionLabel: string | null, weeklyLabel: string | null, tertiaryLabel: string | null, cost: CostSnapshotBridge | null, pace: PaceSnapshot | null, 
- /**
-  * Whether the fetch allows pace (the snapshot's `paceAuthoritative`).
-  * Sent only when false, so the Settings pane skips pace advice without
-@@ -69,7 +73,15 @@ paceAuthoritative?: boolean,
- /**
-  * Per-day OpenAI Admin API history for the Settings daily usage chart.
-  */
--openAiApiUsage?: OpenAiApiUsageSnapshot, lastError: string | null, 
-+openAiApiUsage?: OpenAiApiUsageSnapshot, 
-+/**
-+ * Personal-only: per-lane pace for the weekly lane.
-+ */
-+secondaryPace: PaceSnapshot | null, 
-+/**
-+ * Personal-only: per-lane pace for the monthly lane.
-+ */
-+tertiaryPace: PaceSnapshot | null, lastError: string | null, 
- /**
-  * Backend-classified availability state for the latest refresh.
   */
 diff --git a/apps/desktop-tauri/src/types/generated/ProviderUsagePresentationSnapshot.ts b/apps/desktop-tauri/src/types/generated/ProviderUsagePresentationSnapshot.ts
 index c82faf03fa24..1ba5b4fee757 100644
