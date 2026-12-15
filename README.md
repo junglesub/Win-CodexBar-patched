@@ -18,7 +18,7 @@ Current upstream base: see `fork/upstream-base`.
 | `patches/9NNN-*.patch` | Fork-only changes that never go upstream: identity, updater channel, release scripts, docs. |
 | `fork/upstream-base` | The upstream commit the patches were last applied and tested on. |
 | `fork/delete-paths.txt` | Upstream paths the fork removes (git pathspecs; globs also catch new files of the same kind). |
-| `overlay/` | Fork-only files copied in: personal workflows, installer, `docs/personal/`, design specs. |
+| `overlay/` | Fork-only files copied in: installer, `docs/personal/`, design specs. |
 | `scripts/apply-fork.sh` | Applies the patches with `git am -3 --keep-cr`, then the deletions and overlay. Skips patches upstream already has. |
 | `scripts/export-patches.sh` | Writes the commits of a built tree back over `patches/`. |
 | `scripts/stamp-version.sh` | Writes the release version (`X.Y.Z+patched.N`) into a built tree as one commit (what the release workflow runs). |

@@ -57,8 +57,7 @@ jobs:
       base: ${{ steps.tree.outputs.base }}
       version: ${{ steps.tree.outputs.version }}
     steps:
-      # Pushing the tree commit needs a token that may write commits touching
-      # .github/workflows (the tree contains upstream's workflow files).
+      # The build tree removes the upstream workflow files.
       - name: Generate GitHub App token
         id: token
         uses: actions/create-github-app-token@v3
@@ -95,6 +94,10 @@ jobs:
           version=$(fork/scripts/stamp-version.sh "$GITHUB_WORKSPACE/tree" "$revision" $test_id)
 
           sha=$(git -C tree rev-parse HEAD)
+          if [ -n "$(git -C tree ls-tree -r --name-only HEAD -- .github/workflows/)" ]; then
+            echo "::error::The tagged build tree must not contain Actions workflows."
+            exit 1
+          fi
           tag="fork-build/${base:0:7}-${GITHUB_SHA:0:7}-patched.$revision"
           git -C fork push origin "$sha:refs/tags/$tag"
           {
@@ -193,9 +196,7 @@ jobs:
       contents: write
       pull-requests: read
     env:
-      # GITHUB_TOKEN on purpose: tags and releases it creates start no
-      # workflows, so upstream's release.yml (on v*.*.* tags) in the tree
-      # never runs here.
+      # Only the tag creation step overrides this token.
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       TREE_SHA: ${{ needs.tree.outputs.sha }}
@@ -257,7 +258,8 @@ jobs:
           } > "$notes"
           cat "$notes" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Tag the build and publish the release as latest
+      - name: Check the release tag
+        id: tag
         if: steps.fresh.outputs.fresh == 'true'
         run: |
           set -euo pipefail
@@ -265,12 +267,36 @@ jobs:
           existing=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" \
             --jq ".[] | select(.ref == \"refs/tags/$tag\") | .object.sha")
           if [ -z "$existing" ]; then
-            gh api --method POST "repos/$GH_REPO/git/refs" -f "ref=refs/tags/$tag" -f "sha=$TREE_SHA" > /dev/null
+            echo "create=true" >> "$GITHUB_OUTPUT"
           elif [ "$existing" != "$TREE_SHA" ]; then
             echo "::error::$tag already points at $existing, not $TREE_SHA."
             exit 1
           fi
 
+      - name: Generate GitHub App token for the release tag
+        if: steps.tag.outputs.create == 'true'
+        id: tag_token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+
+      - name: Create the release tag
+        if: steps.tag.outputs.create == 'true'
+        env:
+          GH_TOKEN: ${{ steps.tag_token.outputs.token }}
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/$GH_REPO/git/refs" \
+            -f "ref=refs/tags/v$VERSION" -f "sha=$TREE_SHA" > /dev/null
+
+      - name: Publish the release as latest
+        if: steps.fresh.outputs.fresh == 'true'
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
           files=(release-files/CodexBar-Setup.exe release-files/CodexBar-Setup.exe.sha256
                  release-files/CodexBar-portable.exe release-files/CodexBar-portable.exe.sha256)
           if gh release view "$tag" > /dev/null 2>&1; then

@@ -3,9 +3,7 @@ From: junglesub <junglesub@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 16:33:21 +0000
 Subject: [PATCH] Point identity, updates and release scripts at this fork
 
-Release builds embed their commit SHA and compare it with the fork's
-personal-latest tag. URLs, installer metadata, About text and release
-scripts name junglesub/Win-CodexBar; upstream credit stays.
+Keep the build SHA, fork version checks, installer metadata and upstream credit. Release workflows live on the fork management branch.
 ---
  .coderabbit.yaml                              | 177 ++---
  .github/workflows/pr-check.yml                |  49 +-
@@ -42,9 +40,9 @@ scripts name junglesub/Win-CodexBar; upstream credit stays.
  scripts/gh-safe.tests.sh                      | 164 +----
  scripts/local-check.ps1                       |   1 -
  scripts/release-pipeline-common.ps1           |   4 +-
- scripts/release-pipeline.tests.ps1            |  89 ++-
+ scripts/release-pipeline.tests.ps1            |  56 +-
  scripts/windows-release-build.ps1             |  14 +-
- 37 files changed, 999 insertions(+), 880 deletions(-)
+ 37 files changed, 966 insertions(+), 880 deletions(-)
 
 diff --git a/.coderabbit.yaml b/.coderabbit.yaml
 index 120c63fd474b..1689cffcd634 100644
@@ -2610,17 +2608,12 @@ index abdcc86f5f14..67a367ec6ede 100644
  
  Set-StrictMode -Version Latest
 diff --git a/scripts/release-pipeline.tests.ps1 b/scripts/release-pipeline.tests.ps1
-index 6f846420def9..651ed20cb884 100644
+index 6f846420def9..833b131bc056 100644
 --- a/scripts/release-pipeline.tests.ps1
 +++ b/scripts/release-pipeline.tests.ps1
-@@ -37,17 +37,21 @@ Assert-True (Test-NodeVersionAtLeast 'v24.100.0' 'v24.22.1') 'Node minor version
- Assert-Throws { Assert-NodeVersionAtLeast 'v24.18.0' 'v24.22.1' } 'vulnerable Node 24 patch rejected by release prerequisite'
+@@ -38,16 +38,16 @@ Assert-Throws { Assert-NodeVersionAtLeast 'v24.18.0' 'v24.22.1' } 'vulnerable No
  Assert-Throws { Get-NodeSemVersion 'node24' } 'unparsable Node version rejected'
  
-+$jsonArray = '[{"tagName":"personal-staging"},{"tagName":"personal-latest"}]'
-+$parsedArray = $jsonArray | ConvertFrom-Json
-+Assert-True (@($parsedArray | Where-Object tagName -EQ 'personal-latest').Count -eq 1) 'PowerShell 5.1 enumerates an assigned JSON array'
-+
  $prerequisiteText = Get-Content -Raw -LiteralPath (Join-Path $scriptRoot 'install-release-prerequisites.ps1')
 -Assert-True ($prerequisiteText -match '\$requiredNodeMajor\s*=\s*24') 'release prerequisite pins Node major 24'
  $packageJson = Get-Content -Raw -LiteralPath (Join-Path $scriptRoot '..\apps\desktop-tauri\package.json') | ConvertFrom-Json
@@ -2638,7 +2631,7 @@ index 6f846420def9..651ed20cb884 100644
  Assert-True (Test-CanonicalReleaseTag 'v1.2.3') 'canonical release tag accepted'
  Assert-True (-not (Test-CanonicalReleaseTag 'v1.2.3-rc.1')) 'prerelease tag rejected'
  Assert-True (-not (Test-CanonicalReleaseTag 'v01.2.3')) 'leading-zero tag rejected'
-@@ -78,52 +82,43 @@ try {
+@@ -78,52 +78,14 @@ try {
  
  $builderText = Get-Content -Raw -LiteralPath (Join-Path $scriptRoot 'windows-release-build.ps1')
  $legacySwitch = 'Upload' + 'Release'
@@ -2655,7 +2648,7 @@ index 6f846420def9..651ed20cb884 100644
 -Assert-True ($artifactConfigText -match '<pe-file path="CodexBar-\$\{version\}-portable\.exe"') 'SignPath config signs portable executable'
 -Assert-True ($artifactConfigText -match '<zip-file path="CodexBarCLI-v\$\{version\}-windows-x64\.zip"') 'SignPath config opens the CLI ZIP'
 -Assert-True ($artifactConfigText -match '<pe-file path="codexbar-cli\.exe"') 'SignPath config signs nested CLI executable'
- 
+-
 -$finalizerText = Get-Content -Raw -LiteralPath (Join-Path $scriptRoot 'finalize-signed-release.ps1')
 -Assert-True ($finalizerText -match 'Get-AuthenticodeSignature') 'finalizer verifies Authenticode'
 -Assert-True ($finalizerText -match 'ExpectedSignerThumbprint') 'finalizer can enforce the issued signer certificate'
@@ -2665,7 +2658,7 @@ index 6f846420def9..651ed20cb884 100644
 -Assert-True ($finalizerText -match 'Invoke-ManifestEmission -AssetsDir \$finalAssetsDir') 'finalizer emits manifest from signed-only assets'
 -Assert-True ($finalizerText -notmatch '\$BuildOutputDir|keeping unsigned|fallback') 'finalizer has no unsigned fallback'
 -Assert-True ($publisherText -match 'unexpected nested files') 'publisher rejects nested final-bundle files'
--
+ 
 -$releaseWorkflowText = Get-Content -Raw -LiteralPath (Join-Path $scriptRoot '..\.github\workflows\release.yml')
 -Assert-True ($releaseWorkflowText -match 'signpath/github-action-submit-signing-request@v3') 'production workflow uses current SignPath action'
 -Assert-True ($releaseWorkflowText -match 'actions/upload-artifact@v4') 'production workflow uploads a GitHub artifact'
@@ -2688,37 +2681,8 @@ index 6f846420def9..651ed20cb884 100644
 -$circleConfigText = Get-Content -Raw -LiteralPath (Join-Path $scriptRoot '..\.circleci\config.yml')
 -Assert-True ($circleConfigText -notmatch 'release-build|release-publish|release-approval') 'CircleCI has no tag release jobs'
 -Assert-True ($circleConfigText -notmatch '(?ms)^  release:\s*$') 'CircleCI has no tag release workflow'
-+$workflowPath = Join-Path (Split-Path -Parent $scriptRoot) '.github\workflows\personal-release.yml'
-+$workflowText = Get-Content -Raw -LiteralPath $workflowPath
-+Assert-True ($workflowText -match 'branches:\s*\[personal\]') 'personal pushes trigger release'
-+Assert-True ($workflowText -match 'permissions:\s*\r?\n\s+contents:\s*read') 'build defaults to read-only contents'
-+Assert-True ($workflowText -match 'publish:[\s\S]+permissions:\s*\r?\n\s+contents:\s*write') 'only publish job can write releases'
-+Assert-True ($workflowText -match 'GH_REPO:\s*\$\{\{ github\.repository \}\}') 'checkout-free publisher identifies its repository'
-+Assert-True ($workflowText -match 'gh release list --limit 100 --json tagName') 'rolling release existence uses a non-failing list query'
-+Assert-True ($workflowText -match 'git/matching-refs/tags/personal-latest') 'rolling tag existence uses a non-failing refs query'
-+Assert-True ($workflowText -match "Where-Object tagName -EQ 'personal-latest'") 'release probe filters with PowerShell'
-+Assert-True ($workflowText -match "Where-Object ref -EQ 'refs/tags/personal-latest'") 'tag probes select the exact ref with PowerShell'
-+Assert-True ($workflowText -match '\$previousReleases\s*=\s*\$previousReleasesJson\s*\|\s*ConvertFrom-Json') 'release JSON is assigned before filtering'
-+Assert-True ($workflowText -match '\$previousTagRefs\s*=\s*\$previousTagRefsJson\s*\|\s*ConvertFrom-Json') 'tag JSON is assigned before filtering'
-+Assert-True ($workflowText -match '\$observedTagRefs\s*=\s*\$observedTagRefsJson\s*\|\s*ConvertFrom-Json') 'tag verification JSON is assigned before filtering'
-+Assert-True ($workflowText -notmatch '--jq\s+''[^'']*"personal-latest"') 'native gh arguments do not contain PowerShell-stripped jq quotes'
-+Assert-True ($workflowText -notmatch 'git/ref/tags/personal-latest') 'publisher does not probe a missing tag with a failing command'
-+Assert-True ($workflowText -match "github\.ref == 'refs/heads/personal'") 'manual runs are restricted to personal'
-+Assert-True ($workflowText -match 'persist-credentials:\s*false') 'build checkout does not retain write credentials'
 +Assert-True ($builderText -match '\$env:CODEXBAR_BUILD_SHA\s*=\s*\$buildSha') 'release builder stamps compile-time build SHA'
 +Assert-True ($builderText -match '\$buildSha\s*=\s*if\s*\(\$env:GITHUB_SHA\)') 'release builder prefers GITHUB_SHA when present'
-+Assert-True ($workflowText -match 'windows-release-build\.ps1') 'workflow reuses Windows release builder'
-+Assert-True ($workflowText -match 'Expected four release assets') 'workflow checks the complete asset set'
-+Assert-True ($workflowText -match 'actions/upload-artifact@v4') 'build passes assets without a write token'
-+Assert-True ($workflowText -notmatch 'personal-staging-') 'workflow artifact is the only staging layer'
-+Assert-True ($workflowText -notmatch 'personal-backup-') 'publisher does not swap release tag names'
-+Assert-True ($workflowText -match 'release upload personal-latest @assets --clobber') 'publisher updates the rolling release in place'
-+Assert-True ($workflowText -match 'release delete-asset personal-latest') 'publisher removes superseded version assets'
-+Assert-True ($workflowText -match 'Compare-Object \$assetNames \$publishedNames') 'publisher verifies the exact asset set'
-+Assert-True ($workflowText -match 'observedTagSha') 'ambiguous tag updates are verified'
-+Assert-True ($workflowText -match 'git/ref/heads/personal') 'workflow rejects stale builds before publication'
-+Assert-True ($workflowText -notmatch 'release delete personal-latest') 'workflow keeps the previous release during replacement'
-+Assert-True ($workflowText -match '--prerelease') 'personal release cannot become canonical latest'
 +Assert-True (-not (Test-Path (Join-Path (Split-Path -Parent $scriptRoot) '.circleci\config.yml'))) 'CircleCI config removed'
 +foreach ($removedScript in @('circleci-release-build.ps1', 'emit-release-manifest.ps1', 'publish-github-release.ps1', 'release-preflight.ps1')) {
 +    Assert-True (-not (Test-Path (Join-Path $scriptRoot $removedScript))) "$removedScript removed"

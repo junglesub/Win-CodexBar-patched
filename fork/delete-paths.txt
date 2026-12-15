@@ -9,7 +9,7 @@
 .github/dependabot.yml
 .github/scripts/interaction-guard.mjs
 .github/scripts/interaction-guard.test.mjs
-.github/workflows/interaction-guard.yml
+.github/workflows/
 scripts/circleci-release-build.ps1
 scripts/emit-release-manifest.ps1
 scripts/publish-github-release.ps1

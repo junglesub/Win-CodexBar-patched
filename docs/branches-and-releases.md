@@ -168,8 +168,10 @@ dev builds), do not check. Marking an older release as latest on GitHub makes
 installed apps offer it; the rollback takes effect once it is installed (by
 hand, or by the app when auto-download is on).
 
-Tags and releases are created with `GITHUB_TOKEN`, which starts no workflows:
-the tree holds upstream's `release.yml`, which runs on `v*.*.*` tags.
+The fork strips all upstream Actions workflows and checks the stamped tree
+before tagging it. The GitHub App creates both build and version tags.
+The publisher reuses a version tag only if it points to the same commit.
+It uses `GITHUB_TOKEN` to publish the release and upload assets.
 
 Apps installed before versioned releases read the retired `personal-latest`
 prerelease, which is no longer updated: install the latest release once by
@@ -189,8 +191,8 @@ Dispatching on a PR branch builds that branch's tree the same way.
 - Default branch: `main`.
 - Actions secrets and variables (already used by the old sync workflow):
   `APP_CLIENT_ID` (variable) and `APP_PRIVATE_KEY` (secret) of the GitHub
-  App. The App needs Contents, Pull requests and Workflows write access: the
-  release pushes fork trees that contain upstream's workflow files.
+  App. The App needs Contents and Workflows write access for tags on the
+  separate build history, and Pull requests write access for upstream bumps.
 - After testing an artifact build: variable `FORK_RELEASE_ENABLED` = `true`.
 - Disable the old workflows that still sit on `personal` if they are listed:
   "Sync upstream" (already disabled), "Personal release", "PR check",
