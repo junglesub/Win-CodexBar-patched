@@ -42,9 +42,9 @@ scripts name junglesub/Win-CodexBar; upstream credit stays.
  scripts/gh-safe.tests.sh                      | 164 +----
  scripts/local-check.ps1                       |   1 -
  scripts/release-pipeline-common.ps1           |   4 +-
- scripts/release-pipeline.tests.ps1            |  90 ++-
- scripts/windows-release-build.ps1             |  12 +-
- 37 files changed, 999 insertions(+), 879 deletions(-)
+ scripts/release-pipeline.tests.ps1            |  89 ++-
+ scripts/windows-release-build.ps1             |   7 +-
+ 37 files changed, 993 insertions(+), 879 deletions(-)
 
 diff --git a/.coderabbit.yaml b/.coderabbit.yaml
 index 120c63fd474b..1689cffcd634 100644
@@ -355,7 +355,7 @@ index aeabcb2168a3..b510a70f7032 100755
  
  - Read the code before you rely on memory or on a doc. The sources of truth are `apps/desktop-tauri` and `rust/src`. When a doc and the code disagree, the code wins; fix the doc.
 diff --git a/README.md b/README.md
-index 221e23aa10b7..997e54148c9e 100755
+index f5eb71fda7c8..997e54148c9e 100755
 --- a/README.md
 +++ b/README.md
 @@ -1,270 +1,159 @@
@@ -513,7 +513,7 @@ index 221e23aa10b7..997e54148c9e 100755
 -| Provider | Auth | Tracks |
 -|---|---|---|
 -| Codex | OAuth / CLI | Session, Weekly, Credits |
--| CodeBuddy | Browser cookies / manual Cookie header | Credits used against total across packages, reset |
+-| CodeBuddy | Login token / Browser cookies / manual Cookie header | Credits used against total across packages, reset |
 -| Claude | Cookies / OAuth fallback / CLI fallback | Session (5h), Weekly |
 -| Cursor | Cookies | Plan, Usage, Billing |
 -| Factory | Cookies | Usage |
@@ -698,7 +698,7 @@ index 221e23aa10b7..997e54148c9e 100755
 +For frontend hot reload:
  
  ```powershell
--.\scripts\windows-release-build.ps1 -Ref v0.70.0 -SmokeInstall
+-.\scripts\windows-release-build.ps1 -Ref v0.87.0 -SmokeInstall
 +pnpm --dir apps/desktop-tauri run tauri:dev
  ```
  
@@ -728,7 +728,7 @@ index 221e23aa10b7..997e54148c9e 100755
 -| WSL setup and sign-in tips | [docs/WSL.md](docs/WSL.md) |
 -| Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) |
 -
--See [CHANGELOG.md](CHANGELOG.md) for the release history. The current release is 0.70.0.
+-See [CHANGELOG.md](CHANGELOG.md) for the release history. The current release is 0.87.0.
 -
 -## Local integrations
 -
@@ -752,13 +752,13 @@ index 221e23aa10b7..997e54148c9e 100755
 +[latest release](https://github.com/junglesub/Win-CodexBar-patched/releases/latest)
 +and can download and install it when it differs from the installed version. Local development builds skip update checks.
 diff --git a/apps/desktop-tauri/src-tauri/build.rs b/apps/desktop-tauri/src-tauri/build.rs
-index 53014b3e7ce6..79516b0caf8a 100644
+index 11ff75dedc53..c180563f5c7e 100644
 --- a/apps/desktop-tauri/src-tauri/build.rs
 +++ b/apps/desktop-tauri/src-tauri/build.rs
-@@ -2,6 +2,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
- 
- fn main() {
-     emit_build_date();
+@@ -7,6 +7,14 @@ fn main() {
+     // false). It doesn't declare the variable, so Cargo would keep the old link
+     // arguments after the value changes.
+     println!("cargo:rerun-if-env-changed=STATIC_VCRUNTIME");
 +    println!("cargo:rerun-if-env-changed=CODEXBAR_BUILD_SHA");
 +    println!("cargo:rerun-if-env-changed=GITHUB_SHA");
 +    if let Ok(sha) = std::env::var("CODEXBAR_BUILD_SHA").or_else(|_| std::env::var("GITHUB_SHA")) {
@@ -814,10 +814,10 @@ index a0f92988e58a..97e0cbd332a7 100644
  
      for invalid in [
 diff --git a/apps/desktop-tauri/src-tauri/src/tray_bridge.rs b/apps/desktop-tauri/src-tauri/src/tray_bridge.rs
-index 3bdd340ad03b..33cd615d3303 100644
+index 9bf9346c7147..57e0e3be7fc1 100644
 --- a/apps/desktop-tauri/src-tauri/src/tray_bridge.rs
 +++ b/apps/desktop-tauri/src-tauri/src/tray_bridge.rs
-@@ -789,6 +789,12 @@ mod tests {
+@@ -797,6 +797,12 @@ mod tests {
          );
      }
  
@@ -1235,7 +1235,7 @@ index 3701e1ed1a8b..ac18ed072236 100755
  [1.2.9]: https://github.com/Finesssee/Win-CodexBar/compare/v1.2.8...v1.2.9
  [1.2.8]: https://github.com/Finesssee/Win-CodexBar/compare/v1.2.7...v1.2.8
 diff --git a/rust/Cargo.toml b/rust/Cargo.toml
-index 994c02da713b..5c0c44a78196 100755
+index e35b0e826689..d6f068b73755 100755
 --- a/rust/Cargo.toml
 +++ b/rust/Cargo.toml
 @@ -5,7 +5,7 @@ edition = "2024"
@@ -1307,10 +1307,10 @@ index cc3a76d976db..98654bb43f0d 100644
  DefaultGroupName=CodexBar
  DisableProgramGroupPage=yes
 diff --git a/rust/src/locale/en-US.ftl b/rust/src/locale/en-US.ftl
-index fc7238fab988..581447fb0ccd 100644
+index 434641cbb7ad..7ab6bde319df 100644
 --- a/rust/src/locale/en-US.ftl
 +++ b/rust/src/locale/en-US.ftl
-@@ -1096,7 +1096,7 @@ AboutLoading = Loading…
+@@ -1101,7 +1101,7 @@ AboutLoading = Loading…
  AboutCheckForUpdates = Check for Updates…
  AboutChecking = Checking…
  AboutUpToDate = You're up to date!
@@ -1320,10 +1320,10 @@ index fc7238fab988..581447fb0ccd 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Website
 diff --git a/rust/src/locale/es-MX.ftl b/rust/src/locale/es-MX.ftl
-index bccd4c2e2c43..b50f0a9a3e9b 100644
+index 4963efda07a0..83f53f5efe13 100644
 --- a/rust/src/locale/es-MX.ftl
 +++ b/rust/src/locale/es-MX.ftl
-@@ -1114,7 +1114,7 @@ AboutLoading = Cargando…
+@@ -1119,7 +1119,7 @@ AboutLoading = Cargando…
  AboutCheckForUpdates = Buscar actualizaciones…
  AboutChecking = Buscando…
  AboutUpToDate = ¡Estás al día!
@@ -1333,10 +1333,10 @@ index bccd4c2e2c43..b50f0a9a3e9b 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Sitio web
 diff --git a/rust/src/locale/ja-JP.ftl b/rust/src/locale/ja-JP.ftl
-index 0b256354b8ab..c93125e2bafa 100644
+index 3b66d43ffca5..71544dfe8eeb 100644
 --- a/rust/src/locale/ja-JP.ftl
 +++ b/rust/src/locale/ja-JP.ftl
-@@ -1056,7 +1056,7 @@ ShowPaceHelper = プロバイダーカードに使用ペース、ペース内の
+@@ -1061,7 +1061,7 @@ ShowPaceHelper = プロバイダーカードに使用ペース、ペース内の
  AboutCheckForUpdates = アップデートを確認…
  AboutChecking = 確認中…
  AboutCopyrightAfter = （steipete）。MIT ライセンス。
@@ -1346,10 +1346,10 @@ index 0b256354b8ab..c93125e2bafa 100644
  AboutLinkOriginalProject = 元のプロジェクト
  DiagnosticsSectionHeading = 診断
 diff --git a/rust/src/locale/ko-KR.ftl b/rust/src/locale/ko-KR.ftl
-index a5931c1f204d..b92d74827006 100644
+index 17882cfecc37..3d3c1ed57e97 100644
 --- a/rust/src/locale/ko-KR.ftl
 +++ b/rust/src/locale/ko-KR.ftl
-@@ -1098,7 +1098,7 @@ AboutLoading = 로딩 중…
+@@ -1103,7 +1103,7 @@ AboutLoading = 로딩 중…
  AboutCheckForUpdates = 업데이트 확인…
  AboutChecking = 확인 중…
  AboutUpToDate = 최신 버전입니다!
@@ -1359,10 +1359,10 @@ index a5931c1f204d..b92d74827006 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = 웹사이트
 diff --git a/rust/src/locale/pt-BR.ftl b/rust/src/locale/pt-BR.ftl
-index 52acb81756c3..ecb96b7a9138 100644
+index 758ddbc17f27..20947920aa0e 100644
 --- a/rust/src/locale/pt-BR.ftl
 +++ b/rust/src/locale/pt-BR.ftl
-@@ -1028,7 +1028,7 @@ AboutLoading = Carregando…
+@@ -1033,7 +1033,7 @@ AboutLoading = Carregando…
  AboutCheckForUpdates = Verificar atualizações…
  AboutChecking = Verificando…
  AboutUpToDate = Você está atualizado!
@@ -1372,10 +1372,10 @@ index 52acb81756c3..ecb96b7a9138 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Site
 diff --git a/rust/src/locale/ru-RU.ftl b/rust/src/locale/ru-RU.ftl
-index 9d16c1e3f124..507842dc7aab 100644
+index 14c458cb4f7e..a5ad571cd0d8 100644
 --- a/rust/src/locale/ru-RU.ftl
 +++ b/rust/src/locale/ru-RU.ftl
-@@ -1090,8 +1090,8 @@ AboutLoading = Загрузка…
+@@ -1095,8 +1095,8 @@ AboutLoading = Загрузка…
  AboutCheckForUpdates = Проверить наличие обновлений…
  AboutChecking = Проверка…
  AboutUpToDate = Вы в курсе!
@@ -1425,10 +1425,10 @@ index 6a28bc64edb9..97fb63baf9ec 100644
      resource
          .lines()
 diff --git a/rust/src/locale/tr-TR.ftl b/rust/src/locale/tr-TR.ftl
-index 68215315f2cd..77826586ea0e 100644
+index dcf26bd00d56..1b6ebb51bf95 100644
 --- a/rust/src/locale/tr-TR.ftl
 +++ b/rust/src/locale/tr-TR.ftl
-@@ -1086,7 +1086,7 @@ AboutLoading = Yükleniyor…
+@@ -1091,7 +1091,7 @@ AboutLoading = Yükleniyor…
  AboutCheckForUpdates = Güncellemeleri denetle…
  AboutChecking = Denetleniyor…
  AboutUpToDate = Uygulamanız güncel!
@@ -1438,10 +1438,10 @@ index 68215315f2cd..77826586ea0e 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Web sitesi
 diff --git a/rust/src/locale/uk-UA.ftl b/rust/src/locale/uk-UA.ftl
-index 289494f467f6..55b9908e13ef 100644
+index 78ddfe652156..b751941e45c5 100644
 --- a/rust/src/locale/uk-UA.ftl
 +++ b/rust/src/locale/uk-UA.ftl
-@@ -1067,7 +1067,7 @@ AboutLoading = Завантаження…
+@@ -1072,7 +1072,7 @@ AboutLoading = Завантаження…
  AboutCheckForUpdates = Перевірити наявність оновлень…
  AboutChecking = Перевірка…
  AboutUpToDate = У вас найновіша версія!
@@ -1451,10 +1451,10 @@ index 289494f467f6..55b9908e13ef 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Вебсайт
 diff --git a/rust/src/locale/zh-CN.ftl b/rust/src/locale/zh-CN.ftl
-index 29115a9a10ac..8e06c4993adf 100644
+index 1e5b32527808..1f856a49aa37 100644
 --- a/rust/src/locale/zh-CN.ftl
 +++ b/rust/src/locale/zh-CN.ftl
-@@ -1090,7 +1090,7 @@ AboutLoading = 加载中…
+@@ -1095,7 +1095,7 @@ AboutLoading = 加载中…
  AboutCheckForUpdates = 检查更新…
  AboutChecking = 检查中…
  AboutUpToDate = 已是最新版本！
@@ -1464,10 +1464,10 @@ index 29115a9a10ac..8e06c4993adf 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = 官网
 diff --git a/rust/src/locale/zh-TW.ftl b/rust/src/locale/zh-TW.ftl
-index 5ee6cd1515aa..85bbf53d4ce1 100644
+index a369e7babc5c..7ab16fb92f20 100644
 --- a/rust/src/locale/zh-TW.ftl
 +++ b/rust/src/locale/zh-TW.ftl
-@@ -1090,7 +1090,7 @@ AboutLoading = 載入中…
+@@ -1095,7 +1095,7 @@ AboutLoading = 載入中…
  AboutCheckForUpdates = 檢查更新…
  AboutChecking = 檢查中…
  AboutUpToDate = 已是最新版本！
@@ -2610,7 +2610,7 @@ index abdcc86f5f14..67a367ec6ede 100644
  
  Set-StrictMode -Version Latest
 diff --git a/scripts/release-pipeline.tests.ps1 b/scripts/release-pipeline.tests.ps1
-index 9d51af571339..ee4649235850 100644
+index 6f846420def9..651ed20cb884 100644
 --- a/scripts/release-pipeline.tests.ps1
 +++ b/scripts/release-pipeline.tests.ps1
 @@ -37,17 +37,21 @@ Assert-True (Test-NodeVersionAtLeast 'v24.100.0' 'v24.22.1') 'Node minor version
@@ -2638,7 +2638,7 @@ index 9d51af571339..ee4649235850 100644
  Assert-True (Test-CanonicalReleaseTag 'v1.2.3') 'canonical release tag accepted'
  Assert-True (-not (Test-CanonicalReleaseTag 'v1.2.3-rc.1')) 'prerelease tag rejected'
  Assert-True (-not (Test-CanonicalReleaseTag 'v01.2.3')) 'leading-zero tag rejected'
-@@ -78,55 +82,47 @@ try {
+@@ -78,52 +82,43 @@ try {
  
  $builderText = Get-Content -Raw -LiteralPath (Join-Path $scriptRoot 'windows-release-build.ps1')
  $legacySwitch = 'Upload' + 'Release'
@@ -2726,12 +2726,8 @@ index 9d51af571339..ee4649235850 100644
  
  # #761: release binaries link the C runtime statically and the verifier rejects dynamic CRT imports.
  Assert-True ($builderText -match [regex]::Escape('-C target-feature=+crt-static')) 'release build links the C runtime statically'
-+Assert-True ($builderText -match '\$env:STATIC_VCRUNTIME\s*=\s*''false''') 'release build disables Tauri hybrid CRT'
- $verifierText = Get-Content -Raw -LiteralPath (Join-Path $scriptRoot 'verify-windows-executables.ps1')
- Assert-True ($verifierText -match 'Get-DynamicCrtImports \(Get-PeImportedDllNames') 'executable verifier rejects dynamic CRT imports'
- Assert-Equal (@(Get-DynamicCrtImports @('KERNEL32.dll', 'VCRUNTIME140.dll', 'vcruntime140_1.dll', 'MSVCP140.dll', 'api-ms-win-crt-runtime-l1-1-0.dll', 'ucrtbase.dll', 'WS2_32.dll', 'api-ms-win-core-synch-l1-2-0.dll', 'msvcrt.dll', 'VCRUNTIME140D.dll', 'ucrtbased.dll')) -join ',') 'VCRUNTIME140.dll,vcruntime140_1.dll,MSVCP140.dll,api-ms-win-crt-runtime-l1-1-0.dll,ucrtbase.dll,VCRUNTIME140D.dll,ucrtbased.dll' 'dynamic CRT import classification'
 diff --git a/scripts/windows-release-build.ps1 b/scripts/windows-release-build.ps1
-index e20eb0df2e33..54b7bd511492 100644
+index 9afef3f73973..a968f3a4925d 100644
 --- a/scripts/windows-release-build.ps1
 +++ b/scripts/windows-release-build.ps1
 @@ -40,7 +40,7 @@
@@ -2743,7 +2739,7 @@ index e20eb0df2e33..54b7bd511492 100644
      [string]$WorkRoot = "C:\code\Win-CodexBar-release",
      [switch]$RefreshInstallerDependencies,
      [switch]$WarmCacheOnly,
-@@ -278,6 +278,11 @@ try {
+@@ -295,6 +295,11 @@ try {
      $version = Get-AppVersion -CargoTomlPath (Join-Path $SourceDir "rust\Cargo.toml")
  
      $env:APP_VERSION = $version
@@ -2755,15 +2751,3 @@ index e20eb0df2e33..54b7bd511492 100644
      $env:CARGO_TARGET_DIR = $DesktopCargoTargetDir
      # Link the C runtime statically into the desktop and CLI binaries so they
      # start without the Visual C++ Redistributable (#761). With an explicit
-@@ -286,6 +291,11 @@ try {
-     if ("$env:RUSTFLAGS" -notmatch [regex]::Escape($crtStaticFlag)) {
-         $env:RUSTFLAGS = ("$env:RUSTFLAGS $crtStaticFlag").Trim()
-     }
-+    # Tauri CLI turns this on unless it is already false. tauri-build then
-+    # keeps the static VC runtime but links the dynamic UCRT, which the
-+    # release verifier rejects. The desktop build script reruns when
-+    # CODEXBAR_BUILD_SHA changes, so a cached link line does not stick.
-+    $env:STATIC_VCRUNTIME = 'false'
-     if (-not $env:CARGO_BUILD_TARGET -and [System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform(
-         [System.Runtime.InteropServices.OSPlatform]::Windows
-     )) {

@@ -51,7 +51,7 @@ updates also drop hidden Codex Spark rows.
  create mode 100644 apps/desktop-tauri/src/lib/paceAux.ts
 
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge.rs b/apps/desktop-tauri/src-tauri/src/commands/bridge.rs
-index 56de925c1a7a..8187861809d6 100644
+index d2160bdc308b..eb1075414afa 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge.rs
 +++ b/apps/desktop-tauri/src-tauri/src/commands/bridge.rs
 @@ -272,6 +272,12 @@ pub struct PaceSnapshot {
@@ -67,7 +67,7 @@ index 56de925c1a7a..8187861809d6 100644
      /// Block of the window this pace comes from (upstream hides its pace).
      #[serde(default)]
      pub monthly_limit_block: Option<MonthlyLimitBlockSnapshot>,
-@@ -487,6 +493,13 @@ pub struct ProviderUsageSnapshot {
+@@ -498,6 +504,13 @@ pub struct ProviderUsageSnapshot {
      /// `dataConfidence == .estimated`); percent surfaces prefix them with `~`.
      #[serde(default, skip_serializing_if = "std::ops::Not::not")]
      pub quota_estimated: bool,
@@ -81,7 +81,7 @@ index 56de925c1a7a..8187861809d6 100644
      /// The card shows a cached reading because the latest quota refresh failed.
      /// Sent only when true, so fresh snapshots keep the same wire shape.
      #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-@@ -534,6 +547,8 @@ impl Default for ProviderUsageSnapshot {
+@@ -546,6 +559,8 @@ impl Default for ProviderUsageSnapshot {
              extra_rate_windows: Vec::new(),
              inventory: Vec::new(),
              display_details: Vec::new(),
@@ -90,7 +90,7 @@ index 56de925c1a7a..8187861809d6 100644
              cost: None,
              plan_name: None,
              plan_observation: None,
-@@ -613,6 +628,42 @@ impl ProviderUsagePresentationSnapshot {
+@@ -626,6 +641,42 @@ impl ProviderUsagePresentationSnapshot {
      }
  }
  
@@ -133,7 +133,7 @@ index 56de925c1a7a..8187861809d6 100644
  impl ProviderUsageSnapshot {
      pub(super) fn from_fetch_result(
          id: ProviderId,
-@@ -673,6 +724,8 @@ impl ProviderUsageSnapshot {
+@@ -686,6 +737,8 @@ impl ProviderUsageSnapshot {
              eta_seconds: p.eta_seconds,
              expected_used_percent: p.expected_used_percent,
              actual_used_percent: p.actual_used_percent,
@@ -142,7 +142,7 @@ index 56de925c1a7a..8187861809d6 100644
              monthly_limit_block: MonthlyLimitBlockSnapshot::for_pace(usage, &blocked),
          });
  
-@@ -691,6 +744,20 @@ impl ProviderUsageSnapshot {
+@@ -704,6 +757,20 @@ impl ProviderUsageSnapshot {
              })
          });
          let secondary_pace = secondary_pace.flatten();
@@ -163,7 +163,7 @@ index 56de925c1a7a..8187861809d6 100644
  
          let lane = |window: &RateWindow,
                      is_blocked: bool,
-@@ -861,6 +928,8 @@ impl ProviderUsageSnapshot {
+@@ -879,6 +946,8 @@ impl ProviderUsageSnapshot {
              pace,
              pace_authoritative: allows_pace,
              quota_estimated: result.quota_estimated,
@@ -199,10 +199,10 @@ index 16d5c47f76fc..15d922dc0be5 100644
    "trayStatusLabel": null,
    "fetchDurationMs": null,
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/usage_presentation_full.json b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/usage_presentation_full.json
-index f24e34652e9e..af7fc771fa68 100644
+index 208c55a269b2..75134aa8628c 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/usage_presentation_full.json
 +++ b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/usage_presentation_full.json
-@@ -246,12 +246,16 @@
+@@ -247,12 +247,16 @@
      "etaSeconds": 5400.0,
      "expectedUsedPercent": 60.0,
      "actualUsedPercent": 40.0,
@@ -233,10 +233,10 @@ index 9e4c6da25cbb..b7fefad345e6 100644
    "trayStatusLabel": null,
    "fetchDurationMs": null,
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/usage_snapshot_full.json b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/usage_snapshot_full.json
-index 963ce8fd316c..8adedee8ff78 100644
+index 77b31c195752..d6f8f3fe9674 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/usage_snapshot_full.json
 +++ b/apps/desktop-tauri/src-tauri/src/commands/bridge/fixtures/usage_snapshot_full.json
-@@ -246,12 +246,16 @@
+@@ -247,12 +247,16 @@
      "etaSeconds": 5400.0,
      "expectedUsedPercent": 60.0,
      "actualUsedPercent": 40.0,
@@ -254,10 +254,10 @@ index 963ce8fd316c..8adedee8ff78 100644
    "accountOrganization": "Acme",
    "trayStatusLabel": "25% used",
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/bridge/wire_shape_tests.rs b/apps/desktop-tauri/src-tauri/src/commands/bridge/wire_shape_tests.rs
-index d04f8331becc..de3e82bc5c48 100644
+index 792d62727ac4..ca1e383bc0ac 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/bridge/wire_shape_tests.rs
 +++ b/apps/desktop-tauri/src-tauri/src/commands/bridge/wire_shape_tests.rs
-@@ -136,10 +136,14 @@ fn full_snapshot() -> ProviderUsageSnapshot {
+@@ -138,10 +138,14 @@ fn full_snapshot() -> ProviderUsageSnapshot {
              eta_seconds: Some(5400.0),
              expected_used_percent: 60.0,
              actual_used_percent: 40.0,
@@ -305,10 +305,10 @@ index 673346329f36..75a460ab88a3 100644
  }
  
 diff --git a/apps/desktop-tauri/src/components/MenuCard.test.tsx b/apps/desktop-tauri/src/components/MenuCard.test.tsx
-index a9578392502b..88af70ac0df1 100644
+index 05d26e694aca..50e75176b70f 100644
 --- a/apps/desktop-tauri/src/components/MenuCard.test.tsx
 +++ b/apps/desktop-tauri/src/components/MenuCard.test.tsx
-@@ -89,6 +89,8 @@ function provider(
+@@ -90,6 +90,8 @@ function provider(
      error,
      errorState: "unknown",
      pace: null,
@@ -317,7 +317,7 @@ index a9578392502b..88af70ac0df1 100644
      accountOrganization: null,
      trayStatusLabel: null,
      fetchDurationMs: null,
-@@ -180,6 +182,13 @@ describe("MenuCard", () => {
+@@ -181,6 +183,13 @@ describe("MenuCard", () => {
          AtlasCloudAvailableBalance: "Available balance",
          AtlasCloudBalance: "Atlas Cloud balance",
          DetailPaceRunsOutIn: "Runs out in",
@@ -331,7 +331,7 @@ index a9578392502b..88af70ac0df1 100644
          PanelEstimatedFromLocalLogs: "Estimated from local logs",
          PanelLeftSuffix: "left",
          PanelNow: "now",
-@@ -882,6 +891,8 @@ describe("MenuCard", () => {
+@@ -915,6 +924,8 @@ describe("MenuCard", () => {
    it("leaves the provider-level exhaustion ETA to Settings > Providers", async () => {
      const snapshot = provider(null, 40);
      snapshot.pace = {
@@ -340,7 +340,7 @@ index a9578392502b..88af70ac0df1 100644
        monthlyLimitBlock: null,
        stage: "far_ahead",
        deltaPercent: 20,
-@@ -902,6 +913,8 @@ describe("MenuCard", () => {
+@@ -935,6 +946,8 @@ describe("MenuCard", () => {
      const resetAt = new Date(Date.now() + 6 * 24 * 60 * 60 * 1000);
      const snapshot = provider(null, 31);
      snapshot.pace = {
@@ -349,7 +349,7 @@ index a9578392502b..88af70ac0df1 100644
        monthlyLimitBlock: null,
        stage: "far_ahead",
        deltaPercent: 20,
-@@ -961,6 +974,8 @@ describe("MenuCard", () => {
+@@ -994,6 +1007,8 @@ describe("MenuCard", () => {
        },
      };
      snapshot.pace = {
@@ -358,7 +358,7 @@ index a9578392502b..88af70ac0df1 100644
        monthlyLimitBlock: null,
        stage: "far_ahead",
        deltaPercent: 20,
-@@ -1033,6 +1048,8 @@ describe("MenuCard", () => {
+@@ -1066,6 +1081,8 @@ describe("MenuCard", () => {
        },
      ];
      snapshot.pace = {
@@ -367,7 +367,7 @@ index a9578392502b..88af70ac0df1 100644
        stage: "far_behind",
        deltaPercent: -40,
        expectedUsedPercent: 40,
-@@ -1269,23 +1286,6 @@ describe("MenuCard", () => {
+@@ -1302,23 +1319,6 @@ describe("MenuCard", () => {
      expect(screen.queryByRole("img", { name: /PaceChartAriaLabel/i })).not.toBeInTheDocument();
    });
  
@@ -405,10 +405,10 @@ index d0d27cda0b88..a0bb5a5d7bea 100644
      trayStatusLabel: null,
      fetchDurationMs: null,
 diff --git a/apps/desktop-tauri/src/i18n/keyGroups/core.ts b/apps/desktop-tauri/src/i18n/keyGroups/core.ts
-index 4722be926856..7dd9ec3474e9 100644
+index 98102757dd20..3e58a66b340f 100644
 --- a/apps/desktop-tauri/src/i18n/keyGroups/core.ts
 +++ b/apps/desktop-tauri/src/i18n/keyGroups/core.ts
-@@ -1012,6 +1012,9 @@ export const CORE_LOCALE_KEYS = [
+@@ -1014,6 +1014,9 @@ export const CORE_LOCALE_KEYS = [
    "DetailPaceFarBehind",
    "DetailPaceRunsOutIn",
    "DetailPaceWillLastToReset",
@@ -668,11 +668,11 @@ index 000000000000..0d4e8dc93953
 +  return parts.join(" / ");
 +}
 diff --git a/apps/desktop-tauri/src/lib/trayProviders.ts b/apps/desktop-tauri/src/lib/trayProviders.ts
-index 4bb4e7971f07..3a66b01f89af 100644
+index 17e9c89c8854..82dd05d12382 100644
 --- a/apps/desktop-tauri/src/lib/trayProviders.ts
 +++ b/apps/desktop-tauri/src/lib/trayProviders.ts
-@@ -91,6 +91,8 @@ export function providerPlaceholder(
-     error: "Loading provider data...",
+@@ -104,6 +104,8 @@ export function providerPlaceholder(
+     error: null,
      errorState: "unknown",
      pace: null,
 +    secondaryPace: null,
@@ -694,10 +694,10 @@ index 168a72d7e17b..d4f2a14f1375 100644
      trayStatusLabel: null,
      fetchDurationMs: 420,
 diff --git a/apps/desktop-tauri/src/proof/fixtures/scenarios.ts b/apps/desktop-tauri/src/proof/fixtures/scenarios.ts
-index e9f6102755f1..3c9a28279d4e 100644
+index 14da2bad70e9..27d619e2cdec 100644
 --- a/apps/desktop-tauri/src/proof/fixtures/scenarios.ts
 +++ b/apps/desktop-tauri/src/proof/fixtures/scenarios.ts
-@@ -171,6 +171,8 @@ function codexSnapshot(now: Date, email: string): ProviderUsageSnapshot {
+@@ -173,6 +173,8 @@ function codexSnapshot(now: Date, email: string): ProviderUsageSnapshot {
        accountEmail: email,
        sourceLabel: "oauth",
        pace: {
@@ -707,10 +707,10 @@ index e9f6102755f1..3c9a28279d4e 100644
          stage: "slightly_behind",
          deltaPercent: 4,
 diff --git a/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx b/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx
-index 9ffad8056d3c..810fd72a231f 100644
+index 3e144d761710..b968e9241c2c 100644
 --- a/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx
 +++ b/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx
-@@ -128,6 +128,8 @@ function provider(id: string, displayName: string, used = 20): ProviderUsageSnap
+@@ -134,6 +134,8 @@ function provider(id: string, displayName: string, used = 20): ProviderUsageSnap
      error: null,
      errorState: "ready",
      pace: null,
@@ -720,10 +720,10 @@ index 9ffad8056d3c..810fd72a231f 100644
      trayStatusLabel: null,
      fetchDurationMs: null,
 diff --git a/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageDetailsSection.test.tsx b/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageDetailsSection.test.tsx
-index d6eac5a9bf80..4a0dce9da2f3 100644
+index 2d8f26a55749..2e87c447ef9d 100644
 --- a/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageDetailsSection.test.tsx
 +++ b/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageDetailsSection.test.tsx
-@@ -198,6 +198,8 @@ describe("UsageDetailsSection", () => {
+@@ -206,6 +206,8 @@ describe("UsageDetailsSection", () => {
              estimatedWindowsToExhaustWeekly: 2.5,
            } as ProviderUsageSnapshot["sessionEquivalentForecast"],
            pace: {
@@ -732,7 +732,7 @@ index d6eac5a9bf80..4a0dce9da2f3 100644
              monthlyLimitBlock: null,
              stage: "ahead",
              deltaPercent: 12.5,
-@@ -220,6 +222,8 @@ describe("UsageDetailsSection", () => {
+@@ -228,6 +230,8 @@ describe("UsageDetailsSection", () => {
      const pacedSnapshot = (deltaPercent: number) =>
        snapshot({
          pace: {
@@ -774,10 +774,10 @@ index 4793574e3577..c5faa9af0d89 100644
   * Block of the window this pace comes from (upstream hides its pace).
   */
 diff --git a/apps/desktop-tauri/src/types/generated/ProviderUsagePresentationSnapshot.ts b/apps/desktop-tauri/src/types/generated/ProviderUsagePresentationSnapshot.ts
-index c82faf03fa24..1ba5b4fee757 100644
+index 2710af8cdb75..4ffcbb4fbf0f 100644
 --- a/apps/desktop-tauri/src/types/generated/ProviderUsagePresentationSnapshot.ts
 +++ b/apps/desktop-tauri/src/types/generated/ProviderUsagePresentationSnapshot.ts
-@@ -43,6 +43,15 @@ paceAuthoritative?: boolean,
+@@ -54,6 +54,15 @@ paceAuthoritative?: boolean,
   * `dataConfidence == .estimated`); percent surfaces prefix them with `~`.
   */
  quotaEstimated?: boolean, 
@@ -794,10 +794,10 @@ index c82faf03fa24..1ba5b4fee757 100644
   * The card shows a cached reading because the latest quota refresh failed.
   * Sent only when true, so fresh snapshots keep the same wire shape.
 diff --git a/apps/desktop-tauri/src/types/generated/ProviderUsageSnapshot.ts b/apps/desktop-tauri/src/types/generated/ProviderUsageSnapshot.ts
-index 22e32e8c1484..52e3fdcd02fb 100644
+index 2d469bec787f..11ce2b1c2c8e 100644
 --- a/apps/desktop-tauri/src/types/generated/ProviderUsageSnapshot.ts
 +++ b/apps/desktop-tauri/src/types/generated/ProviderUsageSnapshot.ts
-@@ -43,6 +43,15 @@ paceAuthoritative?: boolean,
+@@ -54,6 +54,15 @@ paceAuthoritative?: boolean,
   * `dataConfidence == .estimated`); percent surfaces prefix them with `~`.
   */
  quotaEstimated?: boolean, 
@@ -897,10 +897,10 @@ index d1174a804c39..ae53945d6b7a 100755
      /// calendar injected so the results do not depend on the machine.
      mod daily_target {
 diff --git a/rust/src/locale.rs b/rust/src/locale.rs
-index 61221fb948fd..7526fcf17ae4 100644
+index 8fa0b76921e7..f795eff13688 100644
 --- a/rust/src/locale.rs
 +++ b/rust/src/locale.rs
-@@ -1295,6 +1295,9 @@ locale_keys! {
+@@ -1297,6 +1297,9 @@ locale_keys! {
      DetailPaceFarBehind,
      DetailPaceRunsOutIn,
      DetailPaceWillLastToReset,
@@ -911,10 +911,10 @@ index 61221fb948fd..7526fcf17ae4 100644
      ApiSpendTitle,
      PayAsYouGoTitle,
 diff --git a/rust/src/locale/en-US.ftl b/rust/src/locale/en-US.ftl
-index bf93787d4eab..72c1989ffce3 100644
+index bb04a9c69efa..0595316ffddc 100644
 --- a/rust/src/locale/en-US.ftl
 +++ b/rust/src/locale/en-US.ftl
-@@ -825,6 +825,9 @@ DetailPaceBehind = Behind
+@@ -827,6 +827,9 @@ DetailPaceBehind = Behind
  DetailPaceFarBehind = Far behind
  DetailPaceRunsOutIn = Runs out in
  DetailPaceWillLastToReset = Will last to reset
@@ -925,10 +925,10 @@ index bf93787d4eab..72c1989ffce3 100644
  ApiSpendTitle = API spend
  PayAsYouGoTitle = Pay-as-you-go
 diff --git a/rust/src/locale/es-MX.ftl b/rust/src/locale/es-MX.ftl
-index 448a7242b962..2aa20b8d00b3 100644
+index 0cb737a88614..163725533dc8 100644
 --- a/rust/src/locale/es-MX.ftl
 +++ b/rust/src/locale/es-MX.ftl
-@@ -853,6 +853,9 @@ DetailPaceBehind = Atrasado
+@@ -855,6 +855,9 @@ DetailPaceBehind = Atrasado
  DetailPaceFarBehind = Muy atrasado
  DetailPaceRunsOutIn = Se agota en
  DetailPaceWillLastToReset = Durará hasta el reinicio
@@ -939,10 +939,10 @@ index 448a7242b962..2aa20b8d00b3 100644
  ApiSpendTitle = Gasto de API
  PayAsYouGoTitle = Facturación de pago por uso
 diff --git a/rust/src/locale/ja-JP.ftl b/rust/src/locale/ja-JP.ftl
-index a306ff869024..8bbe248d8a8e 100644
+index c5431bb719ca..e0bc15cceb0a 100644
 --- a/rust/src/locale/ja-JP.ftl
 +++ b/rust/src/locale/ja-JP.ftl
-@@ -779,6 +779,9 @@ DetailPaceBehind = 遅れ
+@@ -781,6 +781,9 @@ DetailPaceBehind = 遅れ
  DetailPaceFarBehind = 大きく遅れ
  DetailPaceRunsOutIn = 残り
  DetailPaceWillLastToReset = リセットまで持ちます
@@ -953,10 +953,10 @@ index a306ff869024..8bbe248d8a8e 100644
  ApiSpendTitle = API 費用
  PayAsYouGoTitle = 従量課金制
 diff --git a/rust/src/locale/ko-KR.ftl b/rust/src/locale/ko-KR.ftl
-index 1d98837f7328..37cbe6131986 100644
+index 327c68adbff8..f2e2af868a9b 100644
 --- a/rust/src/locale/ko-KR.ftl
 +++ b/rust/src/locale/ko-KR.ftl
-@@ -853,6 +853,9 @@ DetailPaceBehind = 느림
+@@ -855,6 +855,9 @@ DetailPaceBehind = 느림
  DetailPaceFarBehind = 매우 느림
  DetailPaceRunsOutIn = 소진까지
  DetailPaceWillLastToReset = 초기화까지 유지 예상
@@ -967,10 +967,10 @@ index 1d98837f7328..37cbe6131986 100644
  ApiSpendTitle = API 비용
  PayAsYouGoTitle = 종량제 청구
 diff --git a/rust/src/locale/ru-RU.ftl b/rust/src/locale/ru-RU.ftl
-index 7a53494b2ee4..2ec40961317c 100644
+index b8d80fe0270e..a0b1e3840cc6 100644
 --- a/rust/src/locale/ru-RU.ftl
 +++ b/rust/src/locale/ru-RU.ftl
-@@ -825,6 +825,9 @@ DetailPaceBehind = позади
+@@ -827,6 +827,9 @@ DetailPaceBehind = позади
  DetailPaceFarBehind = Далеко позади
  DetailPaceRunsOutIn = заканчивается в
  DetailPaceWillLastToReset = Продлится сброс
@@ -981,10 +981,10 @@ index 7a53494b2ee4..2ec40961317c 100644
  ApiSpendTitle = Расходы на API
  PayAsYouGoTitle = Оплата по факту использования
 diff --git a/rust/src/locale/tr-TR.ftl b/rust/src/locale/tr-TR.ftl
-index b40e0e7e3d18..9dbf801134b5 100644
+index a77952ca5ae0..20c2fa09ae81 100644
 --- a/rust/src/locale/tr-TR.ftl
 +++ b/rust/src/locale/tr-TR.ftl
-@@ -825,6 +825,9 @@ DetailPaceBehind = Geride
+@@ -827,6 +827,9 @@ DetailPaceBehind = Geride
  DetailPaceFarBehind = Çok geride
  DetailPaceRunsOutIn = Tükenmesine kalan
  DetailPaceWillLastToReset = Sıfırlamaya kadar yeter
@@ -995,10 +995,10 @@ index b40e0e7e3d18..9dbf801134b5 100644
  ApiSpendTitle = API harcaması
  PayAsYouGoTitle = Kullandıkça öde faturalandırması
 diff --git a/rust/src/locale/zh-CN.ftl b/rust/src/locale/zh-CN.ftl
-index 47b552b65165..e426d3b4b90b 100644
+index ba72194e993e..31d35984b41c 100644
 --- a/rust/src/locale/zh-CN.ftl
 +++ b/rust/src/locale/zh-CN.ftl
-@@ -779,6 +779,9 @@ DetailPaceBehind = 落后
+@@ -781,6 +781,9 @@ DetailPaceBehind = 落后
  DetailPaceFarBehind = 远落后
  DetailPaceRunsOutIn = 预计耗尽时间
  DetailPaceWillLastToReset = 足以支撑到重置
@@ -1009,10 +1009,10 @@ index 47b552b65165..e426d3b4b90b 100644
  ApiSpendTitle = API 花费
  PayAsYouGoTitle = 按量付费计费
 diff --git a/rust/src/locale/zh-TW.ftl b/rust/src/locale/zh-TW.ftl
-index 863d19d4ae62..b7d13b300fc7 100644
+index f68d122f0cf6..4ee7f8fab114 100644
 --- a/rust/src/locale/zh-TW.ftl
 +++ b/rust/src/locale/zh-TW.ftl
-@@ -779,6 +779,9 @@ DetailPaceBehind = 落後
+@@ -781,6 +781,9 @@ DetailPaceBehind = 落後
  DetailPaceFarBehind = 遠落後
  DetailPaceRunsOutIn = 預計耗盡時間
  DetailPaceWillLastToReset = 足以支撐到重置

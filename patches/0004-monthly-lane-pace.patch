@@ -21,7 +21,7 @@ Claude-Session: https://claude.ai/code/session_01JYUCUBkcwD8mwbjrqJvjA9
  5 files changed, 109 insertions(+), 15 deletions(-)
 
 diff --git a/docs/CLI.md b/docs/CLI.md
-index 4e6292bd5252..e4d2176decab 100644
+index 5b1450b8d8be..196ba827f9d0 100644
 --- a/docs/CLI.md
 +++ b/docs/CLI.md
 @@ -258,7 +258,7 @@ The desktop app can run the same server for you from Settings > Advanced > HTTP
@@ -203,7 +203,7 @@ index 50c2e0b2feb8..cd3a7280d27e 100644
      lines: &mut Vec<String>,
      model_specific: Option<&RateWindow>,
 diff --git a/rust/src/cli/usage_tests.rs b/rust/src/cli/usage_tests.rs
-index 605a20db71c5..7ededb7fbe0d 100644
+index 3d5b52843f7a..d862d0ed7b31 100644
 --- a/rust/src/cli/usage_tests.rs
 +++ b/rust/src/cli/usage_tests.rs
 @@ -53,6 +53,36 @@ fn sample_swap_account() -> ClaudeSwapAccount {

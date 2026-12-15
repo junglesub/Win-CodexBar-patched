@@ -74,7 +74,16 @@ Rules for the fix:
 - Docs: upstream's text plus the fork's own lines; fork-only notes live in a
   "This fork" section.
 
-Where docs go:
+### Resolution notes for e35672b
+
+- 0103 keeps Antigravity family warnings available and gates only the
+  remote module behind `#[cfg(test)]`.
+- 0105 keeps the fork's three Float Bar slots. Upstream's extra Claude
+  model segment and DeepSeek balance text need a separate layout decision.
+- 9001 uses upstream's static CRT setting and checks. Keep the fork's
+  build SHA tracking and release channel.
+
+### Where docs go
 
 - How the fork is kept (branches, bumps, releases, CI): this branch's
   `docs/`, never a patch. Upstream's CI and release docs stay upstream's.
