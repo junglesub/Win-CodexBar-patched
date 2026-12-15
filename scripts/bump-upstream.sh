@@ -87,7 +87,8 @@ fi
   echo
   echo "### New upstream changelog entries"
   echo
-  entries=$(git -C "$fork_dir" diff "$old" "$target" -- CHANGELOG.md | sed -n 's/^+- /- /p' | head -60)
+  # Drain the pipe even after entry 60 so pipefail preserves the patch result.
+  entries=$(git -C "$fork_dir" diff "$old" "$target" -- CHANGELOG.md | sed -n 's/^+- /- /p' | sed -n '1,60p')
   if [ -n "$entries" ]; then
     echo "$entries"
   else

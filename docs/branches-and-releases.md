@@ -36,8 +36,8 @@ upstream `main` moved past `fork/upstream-base`, it runs
 - Every patch applied: the PR refreshes `patches/` (offsets and context
   only, unless a patch had to change), deletes patches that upstream now
   contains (a `00NN` PR was merged), and moves `fork/upstream-base`. Its
-  description lists the upstream range, the patches that changed and the new
-  upstream changelog entries.
+  description lists the upstream range, the patches that changed and the
+  first 60 new upstream changelog entries.
 - A patch conflicts: the PR is titled "(conflict)", changes nothing yet and
   names the patch and the files. Resolve it as below.
 
