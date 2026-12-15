@@ -75,10 +75,10 @@ index 27f5c4408771..8ad1b62105a2 100644
      // Selected token-account key overrides a stored provider apiKey (upstream #2271 / #1183).
      let api_key = active_token_api_key.clone().or(stored_api_key);
 diff --git a/rust/src/core/provider/traits.rs b/rust/src/core/provider/traits.rs
-index 70420708676c..02b4d78a37f2 100644
+index 20224a0e0f98..d2c5b69ecc36 100644
 --- a/rust/src/core/provider/traits.rs
 +++ b/rust/src/core/provider/traits.rs
-@@ -97,6 +97,12 @@ pub trait Provider: Send + Sync {
+@@ -103,6 +103,12 @@ pub trait Provider: Send + Sync {
          false
      }
  
@@ -92,10 +92,10 @@ index 70420708676c..02b4d78a37f2 100644
      ///
      /// The shell normally maps a token account with an environment override to
 diff --git a/rust/src/providers/claude/mod.rs b/rust/src/providers/claude/mod.rs
-index e881ea3347cd..c71ee6ce0bd6 100755
+index e0a6827761c0..e30b77448425 100755
 --- a/rust/src/providers/claude/mod.rs
 +++ b/rust/src/providers/claude/mod.rs
-@@ -388,6 +388,10 @@ impl Provider for ClaudeProvider {
+@@ -389,6 +389,10 @@ impl Provider for ClaudeProvider {
          true
      }
  

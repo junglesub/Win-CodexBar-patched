@@ -29,6 +29,14 @@ if [ "$mode" = --continue ]; then
   if [ -n "$(git diff --cached --name-only)" ]; then
     git am --keep-cr --continue
     cat "$(state current)" >> "$(state applied)"
+    rm -f "$(state unmerged)"
+  elif [ -f "$(state unmerged)" ]; then
+    # git am stopped before it could merge (no conflict was ever written), so
+    # an empty index means the patch is not applied yet, not that upstream
+    # has it.
+    echo "error: $(cat "$(state current)") was never merged; apply it by hand" \
+      "(git am --show-current-patch=diff) and git add the result first" >&2
+    exit 2
   else
     # The resolution left nothing to apply: upstream already has the change.
     git am --skip
@@ -39,6 +47,7 @@ else
   echo "$base" > "$(state base)"
   : > "$(state applied)"
   : > "$(state dropped)"
+  rm -f "$(state unmerged)"
 fi
 
 for patch in "$fork_dir"/patches/*.patch; do
@@ -49,16 +58,25 @@ for patch in "$fork_dir"/patches/*.patch; do
   echo "$name" > "$(state current)"
   export GIT_COMMITTER_DATE
   GIT_COMMITTER_DATE=$(sed -n 's/^Date: //p' "$patch" | head -1)
-  if git am --quiet --3way --keep-cr "$patch" 2>"$(state am-log)"; then
+  if git am --quiet --3way --keep-cr "$patch" >"$(state am-log)" 2>&1; then
     echo "$name" >> "$(state applied)"
     echo "applied $name"
     continue
   fi
-  if [ -z "$(git diff --name-only --diff-filter=U)" ] && git diff --cached --quiet; then
+  # Only "No changes" means upstream has the patch. A 3-way merge that cannot
+  # start (the patch's base blobs are missing: "could not build fake
+  # ancestor") also leaves no conflict and nothing staged, but is a failure.
+  if [ -z "$(git diff --name-only --diff-filter=U)" ] && git diff --cached --quiet \
+    && grep -q '^No changes' "$(state am-log)"; then
     git am --skip
     echo "$name" >> "$(state dropped)"
     echo "dropped $name (upstream already has it)"
     continue
+  fi
+  if [ -z "$(git diff --name-only --diff-filter=U)" ] && git diff --cached --quiet; then
+    : > "$(state unmerged)"
+  else
+    rm -f "$(state unmerged)"
   fi
   cat "$(state am-log)" >&2
   echo "::error::$name does not apply to $(git rev-parse --short HEAD)" >&2

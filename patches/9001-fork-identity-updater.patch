@@ -11,7 +11,7 @@ scripts name junglesub/Win-CodexBar; upstream credit stays.
  .github/workflows/pr-check.yml                |  49 +-
  .gitignore                                    |   4 +
  AGENTS.md                                     |   9 +
- README.md                                     | 356 ++++------
+ README.md                                     | 355 ++++------
  apps/desktop-tauri/src-tauri/build.rs         |   8 +
  .../src-tauri/src/commands/system.rs          |   8 +-
  .../src-tauri/src/commands/tests.rs           |   8 +-
@@ -24,7 +24,6 @@ scripts name junglesub/Win-CodexBar; upstream credit stays.
  rust/CHANGELOG.md                             |   2 +-
  rust/Cargo.toml                               |   2 +-
  rust/README.md                                |  11 +-
- rust/build.rs                                 |   9 +
  rust/installer/codexbar.iss                   |   8 +-
  rust/src/locale/en-US.ftl                     |   2 +-
  rust/src/locale/es-MX.ftl                     |   2 +-
@@ -45,7 +44,7 @@ scripts name junglesub/Win-CodexBar; upstream credit stays.
  scripts/release-pipeline-common.ps1           |   4 +-
  scripts/release-pipeline.tests.ps1            |  90 ++-
  scripts/windows-release-build.ps1             |  12 +-
- 38 files changed, 1010 insertions(+), 878 deletions(-)
+ 37 files changed, 999 insertions(+), 879 deletions(-)
 
 diff --git a/.coderabbit.yaml b/.coderabbit.yaml
 index 120c63fd474b..1689cffcd634 100644
@@ -321,7 +320,7 @@ index a5ebe70dd6aa..e89b813c321a 100644
 +      - name: Frontend type check / build
 +        run: pnpm --dir apps/desktop-tauri run build
 diff --git a/.gitignore b/.gitignore
-index 19ed5d725e07..1e89bfa9bd2b 100755
+index e4642272479a..b85b81c2c7bc 100755
 --- a/.gitignore
 +++ b/.gitignore
 @@ -72,6 +72,10 @@ nul
@@ -333,10 +332,10 @@ index 19ed5d725e07..1e89bfa9bd2b 100755
 +!/docs/personal/commits-after-main.md
 +!/docs/personal/sync-history.md
  /scripts/*
- !/scripts/win-config-tools/
- /scripts/win-config-tools/**/__pycache__/
+ !/scripts/circleci-pinned-*.txt
+ !/scripts/circleci-pinned-*.sha256
 diff --git a/AGENTS.md b/AGENTS.md
-index c83596eab978..ed91957721d8 100755
+index aeabcb2168a3..b510a70f7032 100755
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -2,6 +2,15 @@
@@ -356,10 +355,10 @@ index c83596eab978..ed91957721d8 100755
  
  - Read the code before you rely on memory or on a doc. The sources of truth are `apps/desktop-tauri` and `rust/src`. When a doc and the code disagree, the code wins; fix the doc.
 diff --git a/README.md b/README.md
-index 43d9ffa7554f..2e5e2971a358 100755
+index 221e23aa10b7..997e54148c9e 100755
 --- a/README.md
 +++ b/README.md
-@@ -1,269 +1,161 @@
+@@ -1,270 +1,159 @@
 -# Win-CodexBar
 +# Win-CodexBar — Personal Float Bar Fork
  
@@ -460,11 +459,9 @@ index 43d9ffa7554f..2e5e2971a358 100755
 +  `float_bar_battery_low_percent`, a battery cell falls back to a percentage
 +  number ("Show percent when low", right under the battery slots). `-1`
 +  (default) disables the fallback and always renders battery cells.
-+- Optional custom order shows Float Bar providers in your drag-reorder sequence
-+  from the overview instead of by usage ("Use custom provider order",
-+  `float_bar_follow_provider_order`). An empty custom sequence keeps usage
-+  order, and turning the toggle off is the way back to usage order because the
-+  custom sequence itself has no reset UI.
++- "Keep Provider Order" (`float_bar_use_provider_order`, now an upstream
++  option) sits with the other Float Bar options and shows the pills in the
++  tray panel's provider order instead of by usage.
 +- Personal-only per-window pace: provider cards and the Settings detail pane
 +  show expected-vs-actual pace for every lane with data (5h, weekly, monthly),
 +  not just the primary lane. Each metric row also gets on-pace budget bars for
@@ -516,6 +513,7 @@ index 43d9ffa7554f..2e5e2971a358 100755
 -| Provider | Auth | Tracks |
 -|---|---|---|
 -| Codex | OAuth / CLI | Session, Weekly, Credits |
+-| CodeBuddy | Browser cookies / manual Cookie header | Credits used against total across packages, reset |
 -| Claude | Cookies / OAuth fallback / CLI fallback | Session (5h), Weekly |
 -| Cursor | Cookies | Plan, Usage, Billing |
 -| Factory | Cookies | Usage |
@@ -754,7 +752,7 @@ index 43d9ffa7554f..2e5e2971a358 100755
 +[latest release](https://github.com/junglesub/Win-CodexBar-patched/releases/latest)
 +and can download and install it when it differs from the installed version. Local development builds skip update checks.
 diff --git a/apps/desktop-tauri/src-tauri/build.rs b/apps/desktop-tauri/src-tauri/build.rs
-index 7aaf4af1b158..a5063950d8de 100644
+index 53014b3e7ce6..79516b0caf8a 100644
 --- a/apps/desktop-tauri/src-tauri/build.rs
 +++ b/apps/desktop-tauri/src-tauri/build.rs
 @@ -2,6 +2,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
@@ -816,10 +814,10 @@ index a0f92988e58a..97e0cbd332a7 100644
  
      for invalid in [
 diff --git a/apps/desktop-tauri/src-tauri/src/tray_bridge.rs b/apps/desktop-tauri/src-tauri/src/tray_bridge.rs
-index 93f16d499719..0843dfdd9d19 100644
+index 3bdd340ad03b..33cd615d3303 100644
 --- a/apps/desktop-tauri/src-tauri/src/tray_bridge.rs
 +++ b/apps/desktop-tauri/src-tauri/src/tray_bridge.rs
-@@ -759,6 +759,12 @@ mod tests {
+@@ -789,6 +789,12 @@ mod tests {
          );
      }
  
@@ -833,7 +831,7 @@ index 93f16d499719..0843dfdd9d19 100644
      fn toggle_float_bar_routes_to_toggle_action() {
          let action = resolve_menu_action("toggle_float_bar").expect("float bar action");
 diff --git a/apps/desktop-tauri/src/App.test.tsx b/apps/desktop-tauri/src/App.test.tsx
-index e5327c00f004..82e1cc62d03e 100644
+index 014598e0d152..7ae186432d77 100644
 --- a/apps/desktop-tauri/src/App.test.tsx
 +++ b/apps/desktop-tauri/src/App.test.tsx
 @@ -232,6 +232,34 @@ describe("App window-label routing", () => {
@@ -872,7 +870,7 @@ index e5327c00f004..82e1cc62d03e 100644
      // main's surface-mode machine only holds Hidden/Settings outside proof
      // mode — it never reports "trayPanel" — so the
 diff --git a/apps/desktop-tauri/src/surfaces/settings/tabs/AboutTab.test.tsx b/apps/desktop-tauri/src/surfaces/settings/tabs/AboutTab.test.tsx
-index bc090952985a..74bdd347f60e 100644
+index bc090952985a..d3c9258a672d 100644
 --- a/apps/desktop-tauri/src/surfaces/settings/tabs/AboutTab.test.tsx
 +++ b/apps/desktop-tauri/src/surfaces/settings/tabs/AboutTab.test.tsx
 @@ -12,6 +12,16 @@ const updateMocks = vi.hoisted(() => ({
@@ -923,7 +921,7 @@ index bc090952985a..74bdd347f60e 100644
 +  floatBarBatteryStyle: false,
 +  floatBarBatterySlots: [],
 +  floatBarShowRemaining: false,
-+  floatBarFollowProviderOrder: false,
++  floatBarUseProviderOrder: false,
    showAllTokenAccountsInMenu: true,
    menuBarDisplayMode: "compact",
    globalShortcut: "",
@@ -1237,7 +1235,7 @@ index 3701e1ed1a8b..ac18ed072236 100755
  [1.2.9]: https://github.com/Finesssee/Win-CodexBar/compare/v1.2.8...v1.2.9
  [1.2.8]: https://github.com/Finesssee/Win-CodexBar/compare/v1.2.7...v1.2.8
 diff --git a/rust/Cargo.toml b/rust/Cargo.toml
-index 9143bb84c9de..43a81b69ad73 100755
+index 994c02da713b..5c0c44a78196 100755
 --- a/rust/Cargo.toml
 +++ b/rust/Cargo.toml
 @@ -5,7 +5,7 @@ edition = "2024"
@@ -1289,26 +1287,6 @@ index b0522079f6fd..0f1f9195efc1 100755
  On Windows Remote Desktop sessions, CodexBar now exits with a direct error dialog instead of crashing with renderer errors. Use the local Windows desktop session for the native UI, or run installed CLI commands like `codexbar-cli usage -p claude` while connected over RDP.
  
  ### CLI Mode
-diff --git a/rust/build.rs b/rust/build.rs
-index d722feaae00e..895add12eb01 100755
---- a/rust/build.rs
-+++ b/rust/build.rs
-@@ -43,6 +43,15 @@ fn main() {
- 
-     println!("cargo:rustc-env=GIT_COMMIT={}", git_commit);
- 
-+    println!("cargo:rerun-if-env-changed=CODEXBAR_BUILD_SHA");
-+    println!("cargo:rerun-if-env-changed=GITHUB_SHA");
-+    if let Ok(sha) = std::env::var("CODEXBAR_BUILD_SHA").or_else(|_| std::env::var("GITHUB_SHA")) {
-+        let sha = sha.trim();
-+        if !sha.is_empty() {
-+            println!("cargo:rustc-env=CODEXBAR_BUILD_SHA={}", sha);
-+        }
-+    }
-+
-     // Re-run if git HEAD or the checked-out branch ref changes. Only paths that exist are
-     // emitted: cargo treats a missing rerun-if-changed path as always dirty.
-     let mut watched: Vec<String> = Vec::new();
 diff --git a/rust/installer/codexbar.iss b/rust/installer/codexbar.iss
 index cc3a76d976db..98654bb43f0d 100644
 --- a/rust/installer/codexbar.iss
@@ -1329,10 +1307,10 @@ index cc3a76d976db..98654bb43f0d 100644
  DefaultGroupName=CodexBar
  DisableProgramGroupPage=yes
 diff --git a/rust/src/locale/en-US.ftl b/rust/src/locale/en-US.ftl
-index 08e9be845910..e594b2340ec4 100644
+index fc7238fab988..581447fb0ccd 100644
 --- a/rust/src/locale/en-US.ftl
 +++ b/rust/src/locale/en-US.ftl
-@@ -1085,7 +1085,7 @@ AboutLoading = Loading…
+@@ -1096,7 +1096,7 @@ AboutLoading = Loading…
  AboutCheckForUpdates = Check for Updates…
  AboutChecking = Checking…
  AboutUpToDate = You're up to date!
@@ -1342,10 +1320,10 @@ index 08e9be845910..e594b2340ec4 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Website
 diff --git a/rust/src/locale/es-MX.ftl b/rust/src/locale/es-MX.ftl
-index baf8086f9b09..5120586f0924 100644
+index bccd4c2e2c43..b50f0a9a3e9b 100644
 --- a/rust/src/locale/es-MX.ftl
 +++ b/rust/src/locale/es-MX.ftl
-@@ -1097,7 +1097,7 @@ AboutLoading = Cargando…
+@@ -1114,7 +1114,7 @@ AboutLoading = Cargando…
  AboutCheckForUpdates = Buscar actualizaciones…
  AboutChecking = Buscando…
  AboutUpToDate = ¡Estás al día!
@@ -1355,10 +1333,10 @@ index baf8086f9b09..5120586f0924 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Sitio web
 diff --git a/rust/src/locale/ja-JP.ftl b/rust/src/locale/ja-JP.ftl
-index ce0d5b1c34c6..45c67bbe8a55 100644
+index 0b256354b8ab..c93125e2bafa 100644
 --- a/rust/src/locale/ja-JP.ftl
 +++ b/rust/src/locale/ja-JP.ftl
-@@ -1047,7 +1047,7 @@ ShowPaceHelper = プロバイダーカードに使用ペース、ペース内の
+@@ -1056,7 +1056,7 @@ ShowPaceHelper = プロバイダーカードに使用ペース、ペース内の
  AboutCheckForUpdates = アップデートを確認…
  AboutChecking = 確認中…
  AboutCopyrightAfter = （steipete）。MIT ライセンス。
@@ -1368,10 +1346,10 @@ index ce0d5b1c34c6..45c67bbe8a55 100644
  AboutLinkOriginalProject = 元のプロジェクト
  DiagnosticsSectionHeading = 診断
 diff --git a/rust/src/locale/ko-KR.ftl b/rust/src/locale/ko-KR.ftl
-index f53c6836fd37..4bf9537ac741 100644
+index a5931c1f204d..b92d74827006 100644
 --- a/rust/src/locale/ko-KR.ftl
 +++ b/rust/src/locale/ko-KR.ftl
-@@ -1079,7 +1079,7 @@ AboutLoading = 로딩 중…
+@@ -1098,7 +1098,7 @@ AboutLoading = 로딩 중…
  AboutCheckForUpdates = 업데이트 확인…
  AboutChecking = 확인 중…
  AboutUpToDate = 최신 버전입니다!
@@ -1381,10 +1359,10 @@ index f53c6836fd37..4bf9537ac741 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = 웹사이트
 diff --git a/rust/src/locale/pt-BR.ftl b/rust/src/locale/pt-BR.ftl
-index 3ccad628cdb3..40b4c81dc612 100644
+index 52acb81756c3..ecb96b7a9138 100644
 --- a/rust/src/locale/pt-BR.ftl
 +++ b/rust/src/locale/pt-BR.ftl
-@@ -1015,7 +1015,7 @@ AboutLoading = Carregando…
+@@ -1028,7 +1028,7 @@ AboutLoading = Carregando…
  AboutCheckForUpdates = Verificar atualizações…
  AboutChecking = Verificando…
  AboutUpToDate = Você está atualizado!
@@ -1394,10 +1372,10 @@ index 3ccad628cdb3..40b4c81dc612 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Site
 diff --git a/rust/src/locale/ru-RU.ftl b/rust/src/locale/ru-RU.ftl
-index 9c633f23582c..1eac7e9a657b 100644
+index 9d16c1e3f124..507842dc7aab 100644
 --- a/rust/src/locale/ru-RU.ftl
 +++ b/rust/src/locale/ru-RU.ftl
-@@ -1079,8 +1079,8 @@ AboutLoading = Загрузка…
+@@ -1090,8 +1090,8 @@ AboutLoading = Загрузка…
  AboutCheckForUpdates = Проверить наличие обновлений…
  AboutChecking = Проверка…
  AboutUpToDate = Вы в курсе!
@@ -1409,10 +1387,10 @@ index 9c633f23582c..1eac7e9a657b 100644
  AboutLinkWebsite = Веб-сайт
  AboutLinkOriginalProject = Оригинальный проект
 diff --git a/rust/src/locale/tests.rs b/rust/src/locale/tests.rs
-index 8071faa7efe4..d8de62c65873 100644
+index 6a28bc64edb9..97fb63baf9ec 100644
 --- a/rust/src/locale/tests.rs
 +++ b/rust/src/locale/tests.rs
-@@ -579,6 +579,33 @@ fn placeables(value: &str) -> Vec<&str> {
+@@ -573,6 +573,33 @@ fn placeables(value: &str) -> Vec<&str> {
          .collect()
  }
  
@@ -1447,10 +1425,10 @@ index 8071faa7efe4..d8de62c65873 100644
      resource
          .lines()
 diff --git a/rust/src/locale/tr-TR.ftl b/rust/src/locale/tr-TR.ftl
-index 0c0f7dcb6645..40b9c049cfe1 100644
+index 68215315f2cd..77826586ea0e 100644
 --- a/rust/src/locale/tr-TR.ftl
 +++ b/rust/src/locale/tr-TR.ftl
-@@ -1075,7 +1075,7 @@ AboutLoading = Yükleniyor…
+@@ -1086,7 +1086,7 @@ AboutLoading = Yükleniyor…
  AboutCheckForUpdates = Güncellemeleri denetle…
  AboutChecking = Denetleniyor…
  AboutUpToDate = Uygulamanız güncel!
@@ -1460,10 +1438,10 @@ index 0c0f7dcb6645..40b9c049cfe1 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Web sitesi
 diff --git a/rust/src/locale/uk-UA.ftl b/rust/src/locale/uk-UA.ftl
-index 7e12a88a9ad4..f5e239bfdd78 100644
+index 289494f467f6..55b9908e13ef 100644
 --- a/rust/src/locale/uk-UA.ftl
 +++ b/rust/src/locale/uk-UA.ftl
-@@ -1054,7 +1054,7 @@ AboutLoading = Завантаження…
+@@ -1067,7 +1067,7 @@ AboutLoading = Завантаження…
  AboutCheckForUpdates = Перевірити наявність оновлень…
  AboutChecking = Перевірка…
  AboutUpToDate = У вас найновіша версія!
@@ -1473,10 +1451,10 @@ index 7e12a88a9ad4..f5e239bfdd78 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Вебсайт
 diff --git a/rust/src/locale/zh-CN.ftl b/rust/src/locale/zh-CN.ftl
-index 18fd77b91680..e5414318ad6f 100644
+index 29115a9a10ac..8e06c4993adf 100644
 --- a/rust/src/locale/zh-CN.ftl
 +++ b/rust/src/locale/zh-CN.ftl
-@@ -1079,7 +1079,7 @@ AboutLoading = 加载中…
+@@ -1090,7 +1090,7 @@ AboutLoading = 加载中…
  AboutCheckForUpdates = 检查更新…
  AboutChecking = 检查中…
  AboutUpToDate = 已是最新版本！
@@ -1486,10 +1464,10 @@ index 18fd77b91680..e5414318ad6f 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = 官网
 diff --git a/rust/src/locale/zh-TW.ftl b/rust/src/locale/zh-TW.ftl
-index 8689f2acc7ea..df5142cc7180 100644
+index 5ee6cd1515aa..85bbf53d4ce1 100644
 --- a/rust/src/locale/zh-TW.ftl
 +++ b/rust/src/locale/zh-TW.ftl
-@@ -1079,7 +1079,7 @@ AboutLoading = 載入中…
+@@ -1090,7 +1090,7 @@ AboutLoading = 載入中…
  AboutCheckForUpdates = 檢查更新…
  AboutChecking = 檢查中…
  AboutUpToDate = 已是最新版本！
@@ -2606,13 +2584,13 @@ index 4e51cde5c517..b7e17dd1d309 100644
 -
  echo 'GitHub write-safety shell tests passed.'
 diff --git a/scripts/local-check.ps1 b/scripts/local-check.ps1
-index 213c6d8a2577..23fafb45024f 100644
+index 181d0e0e7745..079d0f971aba 100644
 --- a/scripts/local-check.ps1
 +++ b/scripts/local-check.ps1
-@@ -205,7 +205,6 @@ if ($Slice -ne '') {
-             Invoke-Step "CircleCI helper tests" "powershell.exe" @("-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "scripts\circleci-pr.tests.ps1")
-             Invoke-Step "Rust format check" "cargo" @("fmt", "--all", "--check")
+@@ -209,7 +209,6 @@ if ($Slice -ne '') {
              Invoke-Step "GitHub write-safety tests" (Resolve-GitBash) @("scripts/gh-safe.tests.sh")
+         }
+         if ($Slice -in @('ci', 'ci-frontend')) {
 -            Invoke-Step "Interaction guard script tests" "node" @("--test", ".github/scripts/interaction-guard.test.mjs")
              Invoke-Step "Frontend install" "pnpm" @("--dir", "apps\desktop-tauri", "install", "--frozen-lockfile")
              Invoke-Step "Third-party notices freshness" "pnpm" @("--dir", "apps\desktop-tauri", "run", "notices:check")
