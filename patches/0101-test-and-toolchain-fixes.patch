@@ -194,10 +194,10 @@ index e4a0527b67c1..69b3de23380a 100644
      fn build_restart_script_includes_restart_flow() {
          let script = build_restart_script(1.25, None, None, None);
 diff --git a/rust/src/providers/claude/cli_reset.rs b/rust/src/providers/claude/cli_reset.rs
-index f972c3ce0818..6802b2436afe 100644
+index cee5f7317a2b..9048738209a8 100644
 --- a/rust/src/providers/claude/cli_reset.rs
 +++ b/rust/src/providers/claude/cli_reset.rs
-@@ -287,16 +287,10 @@ fn parse_claude_hour(
+@@ -292,16 +292,10 @@ fn parse_claude_hour(
          return None;
      }
      match meridiem.map(str::to_ascii_lowercase).as_deref() {

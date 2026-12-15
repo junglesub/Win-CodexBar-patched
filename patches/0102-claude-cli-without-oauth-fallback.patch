@@ -68,10 +68,10 @@ index 43e89d2a6c69..aa108105e3d9 100644
  
  Open **Settings > Providers > Grok > Grok accounts**.
 diff --git a/rust/src/providers/claude/mod.rs b/rust/src/providers/claude/mod.rs
-index e30b77448425..989aef01b515 100755
+index 54d2051f5a17..120d154061f2 100755
 --- a/rust/src/providers/claude/mod.rs
 +++ b/rust/src/providers/claude/mod.rs
-@@ -432,17 +432,7 @@ impl Provider for ClaudeProvider {
+@@ -433,17 +433,7 @@ impl Provider for ClaudeProvider {
                  .map(auto_precision::finish_auto_result),
              SourceMode::OAuth => self.fetch_via_oauth(ctx).await,
              SourceMode::Web => self.fetch_via_web(ctx).await,
@@ -90,7 +90,7 @@ index e30b77448425..989aef01b515 100755
          }
      }
  
-@@ -686,6 +676,14 @@ impl ClaudeProvider {
+@@ -687,6 +677,14 @@ impl ClaudeProvider {
              ));
          }
  
@@ -105,7 +105,7 @@ index e30b77448425..989aef01b515 100755
          if is_non_interactive_slash_command_response(&clean_lower) {
              return Err(ProviderError::Other(
                  "Claude CLI treated /usage as a normal prompt instead of opening the interactive usage screen. Use Auto, OAuth, or Web mode for Claude usage.".to_string(),
-@@ -896,36 +894,5 @@ fn browser_sign_in_hint() -> String {
+@@ -897,36 +895,5 @@ fn browser_sign_in_hint() -> String {
      )
  }
  
@@ -143,10 +143,10 @@ index e30b77448425..989aef01b515 100755
  #[cfg(test)]
  mod tests;
 diff --git a/rust/src/providers/claude/tests.rs b/rust/src/providers/claude/tests.rs
-index 5635616feb60..baff6b89b89b 100644
+index 9af307dda3c8..14b0eb9c4f79 100644
 --- a/rust/src/providers/claude/tests.rs
 +++ b/rust/src/providers/claude/tests.rs
-@@ -967,59 +967,16 @@ fn usage_insights_without_quota_are_not_read_as_limits() {
+@@ -1051,59 +1051,16 @@ fn usage_insights_without_quota_are_not_read_as_limits() {
      );
  }
  
