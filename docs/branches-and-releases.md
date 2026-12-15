@@ -140,6 +140,11 @@ script, personal docs) belong in `overlay/` instead of a patch.
 `fork/`, `scripts/apply-fork.sh` or `scripts/stamp-version.sh` change on
 `main` (a merged bump or patch PR), or on dispatch.
 
+Keep the check and release workflows on the same Node 24 patch version
+as upstream's `$minimumNodeVersion` or newer. On GitHub Actions, the
+Windows release script must preserve the tool paths selected by setup-node
+and pnpm/action-setup ahead of runner defaults.
+
 1. It builds the fork tree, then `scripts/stamp-version.sh` commits the
    version onto it: upstream's app version plus `+patched.N`, where `N` is one
    above the highest `vX.Y.Z+patched.N` tag of that upstream version

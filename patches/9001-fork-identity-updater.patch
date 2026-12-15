@@ -43,8 +43,8 @@ scripts name junglesub/Win-CodexBar; upstream credit stays.
  scripts/local-check.ps1                       |   1 -
  scripts/release-pipeline-common.ps1           |   4 +-
  scripts/release-pipeline.tests.ps1            |  89 ++-
- scripts/windows-release-build.ps1             |   7 +-
- 37 files changed, 993 insertions(+), 879 deletions(-)
+ scripts/windows-release-build.ps1             |  14 +-
+ 37 files changed, 999 insertions(+), 880 deletions(-)
 
 diff --git a/.coderabbit.yaml b/.coderabbit.yaml
 index 120c63fd474b..1689cffcd634 100644
@@ -2727,7 +2727,7 @@ index 6f846420def9..651ed20cb884 100644
  # #761: release binaries link the C runtime statically and the verifier rejects dynamic CRT imports.
  Assert-True ($builderText -match [regex]::Escape('-C target-feature=+crt-static')) 'release build links the C runtime statically'
 diff --git a/scripts/windows-release-build.ps1 b/scripts/windows-release-build.ps1
-index 9afef3f73973..a968f3a4925d 100644
+index 9afef3f73973..2633edb279da 100644
 --- a/scripts/windows-release-build.ps1
 +++ b/scripts/windows-release-build.ps1
 @@ -40,7 +40,7 @@
@@ -2739,7 +2739,21 @@ index 9afef3f73973..a968f3a4925d 100644
      [string]$WorkRoot = "C:\code\Win-CodexBar-release",
      [switch]$RefreshInstallerDependencies,
      [switch]$WarmCacheOnly,
-@@ -295,6 +295,11 @@ try {
+@@ -72,7 +72,12 @@ function Add-PathIfPresent {
+         return
+     }
+     if (@($env:Path -split ';') -notcontains $Path) {
+-        $env:Path = "$Path;$env:Path"
++        # Keep setup-node and pnpm/action-setup ahead of runner defaults.
++        if ($env:GITHUB_ACTIONS -eq 'true') {
++            $env:Path = "$env:Path;$Path"
++        } else {
++            $env:Path = "$Path;$env:Path"
++        }
+     }
+ }
+ 
+@@ -295,6 +300,11 @@ try {
      $version = Get-AppVersion -CargoTomlPath (Join-Path $SourceDir "rust\Cargo.toml")
  
      $env:APP_VERSION = $version
