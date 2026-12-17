@@ -219,11 +219,11 @@ const fn spec(
     }
 }
 
-const COUNT: usize = 121;
+const COUNT: usize = 122;
 
 pub(crate) static ALL: [ProviderId; COUNT] = {
     // Indexing SPECS by discriminant relies on rows following declaration order.
-    assert!(P::TokenHarbor as usize + 1 == COUNT);
+    assert!(P::DeployPortal as usize + 1 == COUNT);
     let mut ids = [P::Codex; COUNT];
     let mut i = 0;
     while i < COUNT {
@@ -928,4 +928,13 @@ pub(crate) static SPECS: [ProviderSpec; COUNT] = [
         .cookie_sources(&["auto", "manual", "off"])
         .aliases(&["token-harbor"])
         .parse_aliases(&["token harbor"]),
+    spec(P::DeployPortal, "deployportal", "Deploy Portal", "#2563EB")
+        .labels("Balance", "Balance")
+        .cookie("ajax-portal.deploy.com")
+        .balance_only()
+        .balance_details(&["balance"])
+        .dashboard("https://portal.deploy.com")
+        .cookie_sources(&["auto", "manual", "off"])
+        .aliases(&["deploy-portal", "deploy"])
+        .parse_aliases(&["deploy portal"]),
 ];

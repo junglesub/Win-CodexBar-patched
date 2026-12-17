@@ -13,6 +13,7 @@ use crate::providers::ChatboxProvider;
 use crate::providers::ClaudePlatformProvider;
 use crate::providers::ClawRouterProvider;
 use crate::providers::CosmicProvider;
+use crate::providers::DeployPortalProvider;
 use crate::providers::ExaProvider;
 use crate::providers::FalProvider;
 use crate::providers::FloraProvider;
@@ -182,6 +183,7 @@ pub fn instantiate(id: ProviderId) -> Box<dyn Provider> {
         ProviderId::OpenDesign => Box::new(OpenDesignProvider::new()),
         ProviderId::GoogleDeveloper => Box::new(GoogleDeveloperProvider::new()),
         ProviderId::TokenHarbor => Box::new(TokenHarborProvider::new()),
+        ProviderId::DeployPortal => Box::new(DeployPortalProvider::new()),
     }
 }
 
@@ -312,7 +314,8 @@ pub fn cost_cli_extension_for(id: ProviderId) -> Option<&'static dyn CostCliExte
         | ProviderId::Tripo
         | ProviderId::OpenDesign
         | ProviderId::GoogleDeveloper
-        | ProviderId::TokenHarbor => None,
+        | ProviderId::TokenHarbor
+        | ProviderId::DeployPortal => None,
     }
 }
 

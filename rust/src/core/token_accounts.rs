@@ -396,7 +396,8 @@ impl TokenAccountSupport {
             | ProviderId::Tripo
             | ProviderId::OpenDesign
             | ProviderId::GoogleDeveloper
-            | ProviderId::TokenHarbor => None,
+            | ProviderId::TokenHarbor
+            | ProviderId::DeployPortal => None,
         }
     }
 

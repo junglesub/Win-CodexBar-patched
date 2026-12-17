@@ -118,4 +118,5 @@ export const TEST_PROVIDER_CATALOG: Array<[string, string]> = [
   ["tripo", "Tripo"],
   ["opendesign", "OpenDesign"],
   ["tokenharbor", "Token Harbor"],
+  ["deployportal", "Deploy Portal"],
 ];

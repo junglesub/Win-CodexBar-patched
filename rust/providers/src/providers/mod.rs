@@ -7,6 +7,7 @@
 
 pub mod chart;
 pub mod codebuddy;
+pub mod deployportal;
 pub mod dispatch;
 #[cfg(test)]
 mod dispatch_tests;
@@ -85,6 +86,7 @@ pub use cursor::CursorProvider;
 pub use deepgram::DeepgramProvider;
 pub use deepinfra::DeepInfraProvider;
 pub use deepseek::DeepSeekProvider;
+pub use deployportal::DeployPortalProvider;
 pub use devin::DevinProvider;
 pub use devpass::DevPassProvider;
 pub use doubao::DoubaoProvider;

@@ -144,6 +144,7 @@ pub enum ProviderId {
     OpenDesign,
     GoogleDeveloper,
     TokenHarbor,
+    DeployPortal,
 }
 
 impl ProviderId {
@@ -904,7 +905,8 @@ mod tests {
     }
 
     #[test]
-    fn balance_detail_ids_are_declared_only_by_nous_lithosai_trustedrouter_siliconflow_and_tripo() {
+    fn balance_detail_ids_are_declared_only_by_nous_lithosai_trustedrouter_siliconflow_tripo_and_deployportal()
+     {
         assert_eq!(
             ProviderId::Nous.balance_display_detail_ids(),
             &["total-usable", "top-up-credits"]
@@ -922,12 +924,17 @@ mod tests {
             &["balance"]
         );
         assert_eq!(ProviderId::Tripo.balance_display_detail_ids(), &["balance"]);
+        assert_eq!(
+            ProviderId::DeployPortal.balance_display_detail_ids(),
+            &["balance"]
+        );
         for &id in ProviderId::all() {
             if id != ProviderId::Nous
                 && id != ProviderId::LithosAI
                 && id != ProviderId::TrustedRouter
                 && id != ProviderId::SiliconFlow
                 && id != ProviderId::Tripo
+                && id != ProviderId::DeployPortal
             {
                 assert!(id.balance_display_detail_ids().is_empty(), "{id:?}");
             }
@@ -945,10 +952,11 @@ mod tests {
     }
 
     #[test]
-    fn only_deepseek_is_balance_only() {
+    fn only_deepseek_and_deployportal_are_balance_only() {
         assert!(ProviderId::DeepSeek.is_balance_only());
+        assert!(ProviderId::DeployPortal.is_balance_only());
         for &id in ProviderId::all() {
-            if id != ProviderId::DeepSeek {
+            if id != ProviderId::DeepSeek && id != ProviderId::DeployPortal {
                 assert!(!id.is_balance_only(), "{id:?}");
             }
         }

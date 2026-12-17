@@ -133,7 +133,8 @@ pub fn pace_capability(id: ProviderId) -> ProviderPaceCapability {
         | ProviderId::Tripo
         | ProviderId::OpenDesign
         | ProviderId::GoogleDeveloper
-        | ProviderId::TokenHarbor => ProviderPaceCapability::UNSUPPORTED,
+        | ProviderId::TokenHarbor
+        | ProviderId::DeployPortal => ProviderPaceCapability::UNSUPPORTED,
     }
 }
 
@@ -263,7 +264,8 @@ pub fn limit_reset_policy(id: ProviderId) -> ProviderLimitResetPolicy {
         | ProviderId::Tripo
         | ProviderId::OpenDesign
         | ProviderId::GoogleDeveloper
-        | ProviderId::TokenHarbor => ProviderLimitResetPolicy::DEFAULT,
+        | ProviderId::TokenHarbor
+        | ProviderId::DeployPortal => ProviderLimitResetPolicy::DEFAULT,
     }
 }
 
