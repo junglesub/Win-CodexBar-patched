@@ -22,6 +22,7 @@ pub mod opencodego;
 pub mod opendesign;
 #[cfg(test)]
 mod provider_registry_snapshot_tests;
+pub mod tokenharbor;
 pub mod workbuddy;
 
 // Re-export provider implementations
@@ -153,6 +154,7 @@ pub use synthetic::SyntheticProvider;
 pub use t3chat::T3ChatProvider;
 pub use tavily::TavilyProvider;
 pub use tinyapi::TinyApiProvider;
+pub use tokenharbor::TokenHarborProvider;
 pub use traecn::TraeCnProvider;
 pub use tripo::TripoProvider;
 pub use trustedrouter::TrustedRouterProvider;

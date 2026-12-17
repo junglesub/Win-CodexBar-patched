@@ -828,6 +828,15 @@ pub fn get_api_key_providers() -> Vec<ProviderConfigInfo> {
             dashboard_url: Some("https://cloud.siliconflow.cn/account/ak"),
         },
         ProviderConfigInfo {
+            id: ProviderId::TokenHarbor,
+            name: "Token Harbor",
+            api_key_env_var: Some("TOKEN_HARBOR_API_KEY"),
+            api_key_help: Some(
+                "API key from tokenharbor.ai/dashboard/api-keys (or set TOKEN_HARBOR_API_KEY). Browser cookies also work.",
+            ),
+            dashboard_url: Some("https://tokenharbor.ai/dashboard/api-keys"),
+        },
+        ProviderConfigInfo {
             id: ProviderId::TrustedRouter,
             name: "TrustedRouter",
             api_key_env_var: Some("TRUSTEDROUTER_API_KEY"),

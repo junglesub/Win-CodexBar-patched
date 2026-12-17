@@ -219,11 +219,11 @@ const fn spec(
     }
 }
 
-const COUNT: usize = 120;
+const COUNT: usize = 121;
 
 pub(crate) static ALL: [ProviderId; COUNT] = {
     // Indexing SPECS by discriminant relies on rows following declaration order.
-    assert!(P::GoogleDeveloper as usize + 1 == COUNT);
+    assert!(P::TokenHarbor as usize + 1 == COUNT);
     let mut ids = [P::Codex; COUNT];
     let mut i = 0;
     while i < COUNT {
@@ -921,4 +921,11 @@ pub(crate) static SPECS: [ProviderSpec; COUNT] = [
     .cookie_sources(&["auto", "manual", "off"])
     .aliases(&["google-developer"])
     .parse_aliases(&["google developer program"]),
+    spec(P::TokenHarbor, "tokenharbor", "Token Harbor", "#0EA5E9")
+        .labels("Weekly", "Free")
+        .cookie("tokenharbor.ai")
+        .dashboard("https://tokenharbor.ai/dashboard")
+        .cookie_sources(&["auto", "manual", "off"])
+        .aliases(&["token-harbor"])
+        .parse_aliases(&["token harbor"]),
 ];

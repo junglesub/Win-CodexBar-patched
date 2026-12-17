@@ -29,6 +29,7 @@ use crate::providers::ParallelProvider;
 use crate::providers::SiliconFlowProvider;
 use crate::providers::SyntheticProvider;
 use crate::providers::TavilyProvider;
+use crate::providers::TokenHarborProvider;
 use crate::providers::TraeCnProvider;
 use crate::providers::TripoProvider;
 use crate::providers::TrustedRouterProvider;
@@ -180,6 +181,7 @@ pub fn instantiate(id: ProviderId) -> Box<dyn Provider> {
         ProviderId::Tripo => Box::new(TripoProvider::new()),
         ProviderId::OpenDesign => Box::new(OpenDesignProvider::new()),
         ProviderId::GoogleDeveloper => Box::new(GoogleDeveloperProvider::new()),
+        ProviderId::TokenHarbor => Box::new(TokenHarborProvider::new()),
     }
 }
 
@@ -309,7 +311,8 @@ pub fn cost_cli_extension_for(id: ProviderId) -> Option<&'static dyn CostCliExte
         | ProviderId::TrustedRouter
         | ProviderId::Tripo
         | ProviderId::OpenDesign
-        | ProviderId::GoogleDeveloper => None,
+        | ProviderId::GoogleDeveloper
+        | ProviderId::TokenHarbor => None,
     }
 }
 

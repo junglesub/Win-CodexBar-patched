@@ -143,6 +143,7 @@ pub enum ProviderId {
     SiliconFlow,
     OpenDesign,
     GoogleDeveloper,
+    TokenHarbor,
 }
 
 impl ProviderId {

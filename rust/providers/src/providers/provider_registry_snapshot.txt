@@ -478,3 +478,7 @@ GoogleDeveloper cli=googledeveloper display="Google Developer Program" cookie=So
   map=["google-developer", "googledeveloper"]
   metadata=ProviderMetadata { id: GoogleDeveloper, display_name: "Google Developer Program", session_label: "Cloud credits", weekly_label: "Balance", supports_opus: false, supports_credits: false, default_enabled: false, is_primary: false, dashboard_url: Some("https://me.developers.google.com/benefits"), status_page_url: None, tertiary_label_key: None }
   sources=[Auto, Web] oauth=false web=true cli=false
+TokenHarbor cli=tokenharbor display="Token Harbor" cookie=Some("tokenharbor.ai") color=#0EA5E9 deprecated=false blocking=None
+  map=["token-harbor", "tokenharbor"]
+  metadata=ProviderMetadata { id: TokenHarbor, display_name: "Token Harbor", session_label: "Weekly", weekly_label: "Free", supports_opus: false, supports_credits: false, default_enabled: false, is_primary: false, dashboard_url: Some("https://tokenharbor.ai/dashboard"), status_page_url: None, tertiary_label_key: None }
+  sources=[Auto, OAuth, Web] oauth=false web=true cli=false
