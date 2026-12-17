@@ -717,11 +717,20 @@ function ProviderPill({
   let pillDetail: string;
   const fallbackLabel =
     hasError || !fallback ? "" : (fallback.providerLabel ?? t(fallback.labelKey));
+  const balanceText =
+    !hasError &&
+    presentCadences.length === 0 &&
+    !fallback &&
+    provider.primary?.isInformational
+      ? provider.primary.resetDescription?.trim() || null
+      : null;
   if (provider.error) {
     pillDetail = `${provider.displayName}: ${provider.error}`;
   } else if (fallback) {
     const used = shownPercent(fallback.window.usedPercent);
     pillDetail = `${provider.displayName}: ${fallbackLabel}: ${used}% ${usedSuffix}${resetFallback ? `\n${resetFallback}` : ""}`;
+  } else if (balanceText) {
+    pillDetail = `${provider.displayName}: ${balanceText}`;
   } else {
     pillDetail = `${provider.displayName}: ${slotDetails.join("\n")}`;
   }
@@ -822,6 +831,10 @@ function ProviderPill({
             showRemaining={showRemaining}
             remainingSuffix={remainingSuffix}
           />
+        ) : balanceText ? (
+          <span className="floatbar__metric" data-tauri-drag-region>
+            {balanceText}
+          </span>
         ) : (
           presentCadences.map((cadence, index) => (
             <Fragment key={cadence}>
