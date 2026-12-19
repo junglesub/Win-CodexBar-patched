@@ -9,8 +9,8 @@ reports a pending workspace-trust prompt instead of a parse error.
 ---
  .../sections/UsageSourceSection.test.tsx      | 18 ++++++
  docs/CONFIGURATION.md                         | 14 +++++
- rust/src/providers/claude/mod.rs              | 51 +++-------------
- rust/src/providers/claude/tests.rs            | 61 +++----------------
+ .../claude/src/providers/claude/mod.rs        | 51 +++-------------
+ .../claude/src/providers/claude/tests.rs      | 61 +++----------------
  4 files changed, 50 insertions(+), 94 deletions(-)
 
 diff --git a/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageSourceSection.test.tsx b/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageSourceSection.test.tsx
@@ -43,10 +43,10 @@ index 290ff6f7c27a..93053e5d122e 100644
      const onChanged = vi.fn();
      tauriMocks.setProviderUsageSource.mockResolvedValue(undefined);
 diff --git a/docs/CONFIGURATION.md b/docs/CONFIGURATION.md
-index 43e89d2a6c69..aa108105e3d9 100644
+index 13503c88d1ff..a35146df3492 100644
 --- a/docs/CONFIGURATION.md
 +++ b/docs/CONFIGURATION.md
-@@ -448,6 +448,20 @@ These controls switch the **Claude Code CLI** only, not Claude Desktop or a brow
+@@ -449,6 +449,20 @@ These controls switch the **Claude Code CLI** only, not Claude Desktop or a brow
  - The list doesn't open ambient credential or identity files.
  - Choosing the account that is already active does nothing.
  
@@ -67,11 +67,11 @@ index 43e89d2a6c69..aa108105e3d9 100644
  ## Grok accounts
  
  Open **Settings > Providers > Grok > Grok accounts**.
-diff --git a/rust/src/providers/claude/mod.rs b/rust/src/providers/claude/mod.rs
-index 54d2051f5a17..120d154061f2 100755
---- a/rust/src/providers/claude/mod.rs
-+++ b/rust/src/providers/claude/mod.rs
-@@ -433,17 +433,7 @@ impl Provider for ClaudeProvider {
+diff --git a/rust/provider-groups/claude/src/providers/claude/mod.rs b/rust/provider-groups/claude/src/providers/claude/mod.rs
+index 22e9386632cc..6bd62b7fdd29 100755
+--- a/rust/provider-groups/claude/src/providers/claude/mod.rs
++++ b/rust/provider-groups/claude/src/providers/claude/mod.rs
+@@ -419,17 +419,7 @@ impl Provider for ClaudeProvider {
                  .map(auto_precision::finish_auto_result),
              SourceMode::OAuth => self.fetch_via_oauth(ctx).await,
              SourceMode::Web => self.fetch_via_web(ctx).await,
@@ -90,7 +90,7 @@ index 54d2051f5a17..120d154061f2 100755
          }
      }
  
-@@ -687,6 +677,14 @@ impl ClaudeProvider {
+@@ -673,6 +663,14 @@ impl ClaudeProvider {
              ));
          }
  
@@ -105,7 +105,7 @@ index 54d2051f5a17..120d154061f2 100755
          if is_non_interactive_slash_command_response(&clean_lower) {
              return Err(ProviderError::Other(
                  "Claude CLI treated /usage as a normal prompt instead of opening the interactive usage screen. Use Auto, OAuth, or Web mode for Claude usage.".to_string(),
-@@ -897,36 +895,5 @@ fn browser_sign_in_hint() -> String {
+@@ -883,37 +881,6 @@ fn browser_sign_in_hint() -> String {
      )
  }
  
@@ -142,10 +142,11 @@ index 54d2051f5a17..120d154061f2 100755
 -
  #[cfg(test)]
  mod tests;
-diff --git a/rust/src/providers/claude/tests.rs b/rust/src/providers/claude/tests.rs
+ 
+diff --git a/rust/provider-groups/claude/src/providers/claude/tests.rs b/rust/provider-groups/claude/src/providers/claude/tests.rs
 index 9af307dda3c8..14b0eb9c4f79 100644
---- a/rust/src/providers/claude/tests.rs
-+++ b/rust/src/providers/claude/tests.rs
+--- a/rust/provider-groups/claude/src/providers/claude/tests.rs
++++ b/rust/provider-groups/claude/src/providers/claude/tests.rs
 @@ -1051,59 +1051,16 @@ fn usage_insights_without_quota_are_not_read_as_limits() {
      );
  }

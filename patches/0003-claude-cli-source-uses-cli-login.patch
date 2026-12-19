@@ -13,13 +13,13 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01JYUCUBkcwD8mwbjrqJvjA9
 ---
  .../src/commands/fetch_context_tests.rs         | 17 +++++++++++++++++
- rust/src/core/fetch_context_builder.rs          | 10 +++++++++-
+ .../claude/src/providers/claude/mod.rs          |  4 ++++
+ .../src/providers/fetch_context_builder.rs      | 10 +++++++++-
  rust/src/core/provider/traits.rs                |  6 ++++++
- rust/src/providers/claude/mod.rs                |  4 ++++
  4 files changed, 36 insertions(+), 1 deletion(-)
 
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/fetch_context_tests.rs b/apps/desktop-tauri/src-tauri/src/commands/fetch_context_tests.rs
-index 081e1bc5cdfa..d8a9f6c3a735 100644
+index 0ae8e070a63b..5c7758d5898c 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/fetch_context_tests.rs
 +++ b/apps/desktop-tauri/src-tauri/src/commands/fetch_context_tests.rs
 @@ -572,6 +572,23 @@ fn fetch_context_resolves_each_case() {
@@ -46,11 +46,26 @@ index 081e1bc5cdfa..d8a9f6c3a735 100644
          (
              "fetch_context_claude_manual_cookie_beats_active_oauth_token_account",
              ProviderId::Claude,
-diff --git a/rust/src/core/fetch_context_builder.rs b/rust/src/core/fetch_context_builder.rs
-index 56c30841bcc8..8a5199a7b549 100644
---- a/rust/src/core/fetch_context_builder.rs
-+++ b/rust/src/core/fetch_context_builder.rs
-@@ -18,6 +18,15 @@ pub fn build_fetch_context(
+diff --git a/rust/provider-groups/claude/src/providers/claude/mod.rs b/rust/provider-groups/claude/src/providers/claude/mod.rs
+index 4b91e1f99432..22e9386632cc 100755
+--- a/rust/provider-groups/claude/src/providers/claude/mod.rs
++++ b/rust/provider-groups/claude/src/providers/claude/mod.rs
+@@ -376,6 +376,10 @@ impl Provider for ClaudeProvider {
+         true
+     }
+ 
++    fn explicit_cli_source_uses_cli_login(&self) -> bool {
++        true
++    }
++
+     fn dashboard_url_for_login_method(&self, login_method: Option<&str>) -> Option<&'static str> {
+         if is_subscription_login_method(login_method) {
+             Some(CLAUDE_SUBSCRIPTION_DASHBOARD_URL)
+diff --git a/rust/providers/src/providers/fetch_context_builder.rs b/rust/providers/src/providers/fetch_context_builder.rs
+index 916eeb775084..580003adefe8 100644
+--- a/rust/providers/src/providers/fetch_context_builder.rs
++++ b/rust/providers/src/providers/fetch_context_builder.rs
+@@ -19,6 +19,15 @@ pub fn build_fetch_context(
      token_account: Option<&TokenAccount>,
  ) -> FetchContext {
      let provider = instantiate_provider(id);
@@ -66,7 +81,7 @@ index 56c30841bcc8..8a5199a7b549 100644
      let cookie_source = settings.cookie_source(id);
      let stored_cookie = cookies.get(id.cli_name()).map(|s| s.to_string());
      let stored_api_key = api_keys.get(id.cli_name()).map(|s| s.to_string());
-@@ -34,7 +43,6 @@ pub fn build_fetch_context(
+@@ -35,7 +44,6 @@ pub fn build_fetch_context(
          .as_ref()
          .and_then(|override_data| override_data.env_override.as_ref());
      let active_token_api_key = active_token_env.and_then(|env| env.values().next().cloned());
@@ -91,18 +106,3 @@ index 20224a0e0f98..d2c5b69ecc36 100644
      /// Whether a selected token account leaves an `Auto` usage source as `Auto`.
      ///
      /// The shell normally maps a token account with an environment override to
-diff --git a/rust/src/providers/claude/mod.rs b/rust/src/providers/claude/mod.rs
-index 5d32b297d6ac..54d2051f5a17 100755
---- a/rust/src/providers/claude/mod.rs
-+++ b/rust/src/providers/claude/mod.rs
-@@ -390,6 +390,10 @@ impl Provider for ClaudeProvider {
-         true
-     }
- 
-+    fn explicit_cli_source_uses_cli_login(&self) -> bool {
-+        true
-+    }
-+
-     fn dashboard_url_for_login_method(&self, login_method: Option<&str>) -> Option<&'static str> {
-         if is_subscription_login_method(login_method) {
-             Some(CLAUDE_SUBSCRIPTION_DASHBOARD_URL)

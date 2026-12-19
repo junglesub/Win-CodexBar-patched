@@ -5,11 +5,11 @@ Subject: [PATCH] Point identity, updates and release scripts at this fork
 
 Keep the build SHA, fork version checks, installer metadata and upstream credit. Release workflows live on the fork management branch.
 ---
- .coderabbit.yaml                              | 177 ++---
+ .coderabbit.yaml                              | 201 ++----
  .github/workflows/pr-check.yml                |  49 +-
  .gitignore                                    |   4 +
  AGENTS.md                                     |   9 +
- README.md                                     | 355 ++++------
+ README.md                                     | 365 ++++-------
  apps/desktop-tauri/src-tauri/build.rs         |   8 +
  .../src-tauri/src/commands/system.rs          |   8 +-
  .../src-tauri/src/commands/tests.rs           |   8 +-
@@ -40,15 +40,15 @@ Keep the build SHA, fork version checks, installer metadata and upstream credit.
  scripts/gh-safe.tests.sh                      | 164 +----
  scripts/local-check.ps1                       |   1 -
  scripts/release-pipeline-common.ps1           |   4 +-
- scripts/release-pipeline.tests.ps1            |  56 +-
+ scripts/release-pipeline.tests.ps1            |  58 +-
  scripts/windows-release-build.ps1             |  14 +-
- 37 files changed, 966 insertions(+), 880 deletions(-)
+ 37 files changed, 965 insertions(+), 917 deletions(-)
 
 diff --git a/.coderabbit.yaml b/.coderabbit.yaml
-index 120c63fd474b..1689cffcd634 100644
+index 9ec277be3d1b..1689cffcd634 100644
 --- a/.coderabbit.yaml
 +++ b/.coderabbit.yaml
-@@ -1,121 +1,70 @@
+@@ -1,145 +1,70 @@
  # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 -# CodeRabbit is the first-pass reviewer for every non-draft PR, including
 -# fork PRs. OSS reviews are rate limited per author per repository (about 4
@@ -101,13 +101,36 @@ index 120c63fd474b..1689cffcd634 100644
 +    drafts: false
 +
    path_instructions:
--    - path: "rust/src/providers/**"
+-    - path: "rust/providers/src/providers/**"
 -      instructions: >-
 -        Provider-specific logic must stay inside its own provider module. Flag
 -        fetch or parse changes that come without deterministic samples or
 -        fixtures. Flag any provider that reads, shows, or stores identity,
 -        plan, or email belonging to another provider.
--    - path: "rust/src/core/provider_factory.rs"
+-    - path: "rust/provider-groups/**"
+-      instructions: >-
+-        Each <group>/ is its own crate codexbar-providers-<group>; the groups
+-        are listed in rust/provider-groups/groups.json and
+-        rust/provider-groups/split.mjs is the generator that moves providers.
+-        The rust/providers facade keeps dispatch, fetch_context_builder and
+-        the providers that call them. Provider-specific logic must stay inside
+-        its own provider module. Flag fetch or parse changes that come without
+-        deterministic samples or fixtures. Flag any provider that reads, shows,
+-        or stores identity, plan, or email belonging to another provider.
+-    - path: "rust/provider-kit/**"
+-      instructions: >-
+-        Shared provider helpers live here. Flag provider-specific logic,
+-        ProviderId branching, or helpers that only one provider uses.
+-    - path: "rust/src/provider_config/**"
+-      instructions: >-
+-        Holds provider values and validators that settings and core read, moved
+-        out of rust/providers/src/providers so shared modules don't import providers.
+-        Flag any import of crate::providers here, any ProviderId branching, and
+-        new fetch logic that only the provider itself needs. Known leftovers
+-        that moved with their files: litellm_endpoint::management_url,
+-        llmman_endpoint::request_base, and AlibabaRegion::request_profile and
+-        gateway.
+-    - path: "rust/providers/src/providers/dispatch.rs"
 -      instructions: >-
 -        This is the only provider factory. Flag any second factory or
 -        provider construction added in the Tauri shell or the CLI.
@@ -150,8 +173,9 @@ index 120c63fd474b..1689cffcd634 100644
 -          account label, or email from one provider (or one account) in
 -          another provider's or account's UI, payload, or storage, or if it
 -          adds cross-provider branching (matching on specific ProviderId
--          values) in shared code outside rust/src/providers/<name>/ and
--          rust/src/core/provider_factory.rs. Adding a new ProviderId variant
+-          values) in shared code outside rust/providers/src/providers/<name>/,
+-          rust/provider-groups/<group>/src/providers/<name>/ and
+-          rust/providers/src/providers/dispatch.rs. Adding a new ProviderId variant
 -          to an existing arm of an exhaustive match, where the compiler
 -          requires every variant and the arm adds no behaviour (for example
 -          joining an existing `=> None` group), is not cross-provider
@@ -318,7 +342,7 @@ index a5ebe70dd6aa..e89b813c321a 100644
 +      - name: Frontend type check / build
 +        run: pnpm --dir apps/desktop-tauri run build
 diff --git a/.gitignore b/.gitignore
-index e4642272479a..b85b81c2c7bc 100755
+index 3d91e54ea086..b96c1676dceb 100755
 --- a/.gitignore
 +++ b/.gitignore
 @@ -72,6 +72,10 @@ nul
@@ -333,7 +357,7 @@ index e4642272479a..b85b81c2c7bc 100755
  !/scripts/circleci-pinned-*.txt
  !/scripts/circleci-pinned-*.sha256
 diff --git a/AGENTS.md b/AGENTS.md
-index aeabcb2168a3..b510a70f7032 100755
+index aa956cd59fa4..4ebd95f429ee 100755
 --- a/AGENTS.md
 +++ b/AGENTS.md
 @@ -2,6 +2,15 @@
@@ -351,24 +375,27 @@ index aeabcb2168a3..b510a70f7032 100755
 +
  ## How to use this file
  
- - Read the code before you rely on memory or on a doc. The sources of truth are `apps/desktop-tauri` and `rust/src`. When a doc and the code disagree, the code wins; fix the doc.
+ - Read the code before you rely on memory or on a doc. The sources of truth are `apps/desktop-tauri`, `rust/src` and `rust/app/src`. When a doc and the code disagree, the code wins; fix the doc.
 diff --git a/README.md b/README.md
-index f5eb71fda7c8..997e54148c9e 100755
+index d0028c49d650..997e54148c9e 100755
 --- a/README.md
 +++ b/README.md
-@@ -1,270 +1,159 @@
+@@ -1,282 +1,159 @@
 -# Win-CodexBar
 +# Win-CodexBar — Personal Float Bar Fork
  
--[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文（臺灣）](./README.zh-TW.md) | [日本語](./README.ja-JP.md) | [한국어](./README.ko-KR.md) | [Español mexicano](./README.es-MX.md) | [Português (Brasil)](./README.pt-BR.md) | [Türkçe](./README.tr-TR.md)
+-[![VirusTotal: releases scanned, reports linked at the end of the release notes](https://img.shields.io/badge/VirusTotal-releases_scanned-3d3d44?labelColor=232326)](https://github.com/nesszer/Win-CodexBar/releases/latest)
 +A Windows floating bar and system tray monitor for 56+ AI coding assistant quotas.
  
--Win-CodexBar is a Windows tray app that shows how much of your AI coding-tool quota you have used, without opening each provider's dashboard. It is a Windows port of [CodexBar](https://github.com/steipete/CodexBar) for macOS. The app is a Tauri 2 and React shell on top of shared Rust provider code.
+-[English](./README.md) | [简体中文](./README.zh-CN.md) | [繁體中文（臺灣）](./README.zh-TW.md) | [日本語](./README.ja-JP.md) | [한국어](./README.ko-KR.md) | [Español mexicano](./README.es-MX.md) | [Português (Brasil)](./README.pt-BR.md) | [Türkçe](./README.tr-TR.md)
 +[Website](https://junglesub.github.io/Win-CodexBar-patched/) ·
 +[Latest release](https://github.com/junglesub/Win-CodexBar-patched/releases/latest) ·
 +[Repository](https://github.com/junglesub/Win-CodexBar-patched) ·
 +[Windows upstream](https://github.com/nesszer/Win-CodexBar) ·
 +[Original macOS project](https://github.com/steipete/CodexBar)
+ 
+-Win-CodexBar is a Windows tray app that shows how much of your AI coding-tool quota you have used, without opening each provider's dashboard. It is a Windows port of [CodexBar](https://github.com/steipete/CodexBar) for macOS. The app is a Tauri 2 and React shell on top of shared Rust provider code.
++![Win-CodexBar Float Bar overlay](https://github.com/user-attachments/assets/a9be3368-0a19-4890-93f9-064e80e81237)
  
 -<table>
 -  <tr>
@@ -380,48 +407,23 @@ index f5eb71fda7c8..997e54148c9e 100755
 -    </td>
 -  </tr>
 -</table>
-+![Win-CodexBar Float Bar overlay](https://github.com/user-attachments/assets/a9be3368-0a19-4890-93f9-064e80e81237)
- 
--## Install
 +## What's different
  
--Install with the Windows Package Manager:
+-> [!WARNING]
+-> **Windows Defender or SmartScreen may warn about or block Win-CodexBar.** Releases aren't code-signed yet: SignPath Foundation approved the project, and signing turns on once its Release certificate is issued. Some antivirus engines also flag the app's browser cookie import (it reads cookies with Windows DPAPI, like malware does) with machine-learning detections such as `Trojan:Win32/Wacatac.B!ml`. These are false positives. New releases are scanned on VirusTotal once published; when a scan finishes, its links are at the end of the release notes. Updates and reports: [#1356](https://github.com/nesszer/Win-CodexBar/issues/1356).
 +This branch focuses on a compact Float Bar that shows **used quota** in a fixed
 +order:
  
--```powershell
--winget install Finesssee.Win-CodexBar
+-> [!IMPORTANT]
+-> The only official downloads are [GitHub Releases](https://github.com/nesszer/Win-CodexBar/releases) and `winget install Finesssee.Win-CodexBar`. Don't install CodexBar from other sites, and never paste a command someone posts as a "fix".
+-
+-## Install
 +```text
 +5h / weekly / monthly
 +23% / 41% / 8%
- ```
++```
  
--Or download a build from [GitHub Releases](https://github.com/nesszer/Win-CodexBar/releases):
--
--- Installer: `CodexBar-<version>-Setup.exe`
--- Portable: `CodexBar-<version>-portable.exe`
--- CLI only: `CodexBarCLI-v<version>-windows-x64.zip`
--- Each file has a `.sha256` checksum next to it.
--
--The installer installs the WebView2 runtime if it is missing. Release builds link the C runtime statically, so they don't need the VC++ redistributable.
--
--Winget packages come from [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs/tree/master/manifests/f/Finesssee/Win-CodexBar). Each Winget version pins one release URL and installer hash, so a new version can take a while to appear there.
--
--### Code signing
--
--Releases are not signed yet. SignPath.io is set up in the GitHub Actions release workflow, but signing stays off until SignPath issues the Release certificate 2026 and the `release-signing` policy is valid. Until then, check each download against its `.sha256` file. See [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md).
--
--## First run
--
--1. Start **CodexBar** from the Start menu, or run the portable executable.
--2. Click the tray icon to open the tray panel.
--3. Open **Settings > Providers** from the tray menu.
--4. Turn on the providers you use. A new install turns on Claude and Codex.
--5. Add the credential each provider needs: an OAuth or device login, an API key, browser cookies, a local CLI login or a token account.
--
--For Claude, browser cookies (the `sessionKey`) are preferred, because they match the usage on Claude's settings page. OAuth and the CLI are fallbacks. For CLI-based providers such as Codex and Gemini, sign in with that provider's CLI first.
--
--## What the app does
+-Install with the Windows Package Manager:
 +| Slot | Window |
 +|---|---:|
 +| 5h | exactly 300 minutes |
@@ -486,6 +488,48 @@ index f5eb71fda7c8..997e54148c9e 100755
 +Recommended: run this in Windows PowerShell. It downloads the rolling Setup
 +release, verifies its SHA-256 checksum, and installs or updates CodexBar for the
 +current user.
+ 
+ ```powershell
+-winget install Finesssee.Win-CodexBar
++irm https://raw.githubusercontent.com/junglesub/Win-CodexBar-patched/main/overlay/scripts/install-personal.ps1 | iex
+ ```
+ 
+-Or download a build from [GitHub Releases](https://github.com/nesszer/Win-CodexBar/releases):
+-
+-- Installer: `CodexBar-<version>-Setup.exe`
+-- Portable: `CodexBar-<version>-portable.exe`
+-- CLI only: `CodexBarCLI-v<version>-windows-x64.zip`
+-- Each file has a `.sha256` checksum next to it.
+-
+-Windows shows "Windows protected your PC" for unsigned downloads. Check the file first: in your download folder, run `Get-FileHash` (PowerShell; cmd: `certutil -hashfile <file> SHA256`) on the file you downloaded (for example `Get-FileHash .\CodexBar-0.87.0-Setup.exe`) and compare the hash with the one in its `.sha256` file. Only if they match, click **More info**, then **Run anyway**. If they differ, delete the file.
+-
+-The installer installs the WebView2 runtime if it is missing. Release builds link the C runtime statically, so they don't need the VC++ redistributable.
+-
+-Winget packages come from [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs/tree/master/manifests/f/Finesssee/Win-CodexBar). Each Winget version pins one release URL and installer hash, so a new version can take a while to appear there.
+-
+-### Code signing
+-
+-Releases are not signed yet. SignPath.io is set up in the GitHub Actions release workflow, but signing stays off until SignPath issues the Release certificate 2026 and the `release-signing` policy is valid. Until then, check each download against its `.sha256` file and, when present, the VirusTotal links in the release notes. See [docs/CODE_SIGNING.md](docs/CODE_SIGNING.md).
+-
+-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+-
+-## First run
+-
+-1. Start **CodexBar** from the Start menu, or run the portable executable.
+-2. Click the tray icon to open the tray panel.
+-3. Open **Settings > Providers** from the tray menu.
+-4. Turn on the providers you use. A new install turns on Claude and Codex.
+-5. Add the credential each provider needs: an OAuth or device login, an API key, browser cookies, a local CLI login or a token account.
++For manual installation, download either `CodexBar-Setup.exe` or the portable
++`CodexBar-portable.exe` from the [latest release](https://github.com/junglesub/Win-CodexBar-patched/releases/latest).
++Setup includes the desktop app, CLI, and runtime bootstrappers. Portable is one
++desktop executable and expects WebView2 and the VC++ runtime to already exist.
+ 
+-For Claude, browser cookies (the `sessionKey`) are preferred, because they match the usage on Claude's settings page. OAuth and the CLI are fallbacks. For CLI-based providers such as Codex and Gemini, sign in with that provider's CLI first.
++## Run
+ 
+-## What the app does
++After Setup, open **CodexBar** from the Start menu, or run:
  
 -- **Tray panel.** Left-click the tray icon, or press `Ctrl+Shift+U`, to open a light panel in the Mac style. It shows one card per provider. Each card has a metric row per usage window, with a bar, the reset time and, when the provider supports it, a pace line such as "10% in deficit · Runs out in 9d 8h".
 -- **Tray icon.** The icon shows bars or a percentage for one provider, or two providers stacked. With **Color Pace Indicator** on, it turns green when you are behind pace and red when you are ahead.
@@ -598,22 +642,13 @@ index f5eb71fda7c8..997e54148c9e 100755
 -| TrustedRouter | API Key | Key spending limit: remaining balance and daily, weekly, monthly and total spend |
 -| Tripo | API Key | Available credit balance and reserved (frozen) credits |
 -| OpenDesign | Browser cookies / manual Cookie header | Five-hour and weekly subscription allowance for the active workspace |
-+```powershell
-+irm https://raw.githubusercontent.com/junglesub/Win-CodexBar-patched/main/overlay/scripts/install-personal.ps1 | iex
-+```
- 
+-
 -</details>
-+For manual installation, download either `CodexBar-Setup.exe` or the portable
-+`CodexBar-portable.exe` from the [latest release](https://github.com/junglesub/Win-CodexBar-patched/releases/latest).
-+Setup includes the desktop app, CLI, and runtime bootstrappers. Portable is one
-+desktop executable and expects WebView2 and the VC++ runtime to already exist.
- 
+-
 -[docs/PROVIDERS.md](docs/PROVIDERS.md) explains how providers fetch data, which windows get pace, and the details of individual providers.
-+## Run
- 
+-
 -## Supported languages
-+After Setup, open **CodexBar** from the Start menu, or run:
- 
+-
 -The app ships these 10 languages:
 +```powershell
 +& "$env:LOCALAPPDATA\Programs\CodexBar\codexbar.exe" menubar
@@ -769,7 +804,7 @@ index 11ff75dedc53..c180563f5c7e 100644
  }
  
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/system.rs b/apps/desktop-tauri/src-tauri/src/commands/system.rs
-index 42ef046fb7c5..b19846eb3d69 100644
+index d1b5630d6939..20cf1f5a8cae 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/system.rs
 +++ b/apps/desktop-tauri/src-tauri/src/commands/system.rs
 @@ -3,10 +3,16 @@ use super::*;
@@ -791,10 +826,10 @@ index 42ef046fb7c5..b19846eb3d69 100644
          update_channel: update_channel_label(settings.update_channel).to_string(),
          tagline: "May your tokens never run out—keep agent limits in view.".to_string(),
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/tests.rs b/apps/desktop-tauri/src-tauri/src/commands/tests.rs
-index a0f92988e58a..97e0cbd332a7 100644
+index e9c5bc6dce6a..a3aba51d1e00 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/tests.rs
 +++ b/apps/desktop-tauri/src-tauri/src/commands/tests.rs
-@@ -71,12 +71,12 @@ fn validate_surface_target_rejects_retired_popout_mode() {
+@@ -72,12 +72,12 @@ fn validate_surface_target_rejects_retired_popout_mode() {
  #[test]
  fn external_url_validation_allows_only_http_urls() {
      assert_eq!(
@@ -812,7 +847,7 @@ index a0f92988e58a..97e0cbd332a7 100644
  
      for invalid in [
 diff --git a/apps/desktop-tauri/src-tauri/src/tray_bridge.rs b/apps/desktop-tauri/src-tauri/src/tray_bridge.rs
-index 9bf9346c7147..57e0e3be7fc1 100644
+index a09670d4c30e..0ac218d271eb 100644
 --- a/apps/desktop-tauri/src-tauri/src/tray_bridge.rs
 +++ b/apps/desktop-tauri/src-tauri/src/tray_bridge.rs
 @@ -797,6 +797,12 @@ mod tests {
@@ -1233,7 +1268,7 @@ index 3701e1ed1a8b..ac18ed072236 100755
  [1.2.9]: https://github.com/Finesssee/Win-CodexBar/compare/v1.2.8...v1.2.9
  [1.2.8]: https://github.com/Finesssee/Win-CodexBar/compare/v1.2.7...v1.2.8
 diff --git a/rust/Cargo.toml b/rust/Cargo.toml
-index e35b0e826689..d6f068b73755 100755
+index c91bb606336e..c596d3c54ecc 100755
 --- a/rust/Cargo.toml
 +++ b/rust/Cargo.toml
 @@ -5,7 +5,7 @@ edition = "2024"
@@ -1305,7 +1340,7 @@ index cc3a76d976db..98654bb43f0d 100644
  DefaultGroupName=CodexBar
  DisableProgramGroupPage=yes
 diff --git a/rust/src/locale/en-US.ftl b/rust/src/locale/en-US.ftl
-index 434641cbb7ad..7ab6bde319df 100644
+index c4d952af55b4..6e48d9f3e512 100644
 --- a/rust/src/locale/en-US.ftl
 +++ b/rust/src/locale/en-US.ftl
 @@ -1101,7 +1101,7 @@ AboutLoading = Loading…
@@ -1318,7 +1353,7 @@ index 434641cbb7ad..7ab6bde319df 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Website
 diff --git a/rust/src/locale/es-MX.ftl b/rust/src/locale/es-MX.ftl
-index 4963efda07a0..83f53f5efe13 100644
+index d4eb40c361b0..88f925df1b37 100644
 --- a/rust/src/locale/es-MX.ftl
 +++ b/rust/src/locale/es-MX.ftl
 @@ -1119,7 +1119,7 @@ AboutLoading = Cargando…
@@ -1331,7 +1366,7 @@ index 4963efda07a0..83f53f5efe13 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Sitio web
 diff --git a/rust/src/locale/ja-JP.ftl b/rust/src/locale/ja-JP.ftl
-index 3b66d43ffca5..71544dfe8eeb 100644
+index e1f1d514298c..d9c086662dd7 100644
 --- a/rust/src/locale/ja-JP.ftl
 +++ b/rust/src/locale/ja-JP.ftl
 @@ -1061,7 +1061,7 @@ ShowPaceHelper = プロバイダーカードに使用ペース、ペース内の
@@ -1344,7 +1379,7 @@ index 3b66d43ffca5..71544dfe8eeb 100644
  AboutLinkOriginalProject = 元のプロジェクト
  DiagnosticsSectionHeading = 診断
 diff --git a/rust/src/locale/ko-KR.ftl b/rust/src/locale/ko-KR.ftl
-index 17882cfecc37..3d3c1ed57e97 100644
+index c74620e62bd9..a6ad4cdb88a3 100644
 --- a/rust/src/locale/ko-KR.ftl
 +++ b/rust/src/locale/ko-KR.ftl
 @@ -1103,7 +1103,7 @@ AboutLoading = 로딩 중…
@@ -1357,7 +1392,7 @@ index 17882cfecc37..3d3c1ed57e97 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = 웹사이트
 diff --git a/rust/src/locale/pt-BR.ftl b/rust/src/locale/pt-BR.ftl
-index 758ddbc17f27..20947920aa0e 100644
+index 9ba7a4771f52..80c20dedf737 100644
 --- a/rust/src/locale/pt-BR.ftl
 +++ b/rust/src/locale/pt-BR.ftl
 @@ -1033,7 +1033,7 @@ AboutLoading = Carregando…
@@ -1370,7 +1405,7 @@ index 758ddbc17f27..20947920aa0e 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Site
 diff --git a/rust/src/locale/ru-RU.ftl b/rust/src/locale/ru-RU.ftl
-index 14c458cb4f7e..a5ad571cd0d8 100644
+index 6f08750e9c5a..f034b46b2d1b 100644
 --- a/rust/src/locale/ru-RU.ftl
 +++ b/rust/src/locale/ru-RU.ftl
 @@ -1095,8 +1095,8 @@ AboutLoading = Загрузка…
@@ -1385,10 +1420,10 @@ index 14c458cb4f7e..a5ad571cd0d8 100644
  AboutLinkWebsite = Веб-сайт
  AboutLinkOriginalProject = Оригинальный проект
 diff --git a/rust/src/locale/tests.rs b/rust/src/locale/tests.rs
-index 6a28bc64edb9..97fb63baf9ec 100644
+index 3b4601286815..9d69f0448893 100644
 --- a/rust/src/locale/tests.rs
 +++ b/rust/src/locale/tests.rs
-@@ -573,6 +573,33 @@ fn placeables(value: &str) -> Vec<&str> {
+@@ -571,6 +571,33 @@ fn placeables(value: &str) -> Vec<&str> {
          .collect()
  }
  
@@ -1423,7 +1458,7 @@ index 6a28bc64edb9..97fb63baf9ec 100644
      resource
          .lines()
 diff --git a/rust/src/locale/tr-TR.ftl b/rust/src/locale/tr-TR.ftl
-index dcf26bd00d56..1b6ebb51bf95 100644
+index 80ec72406c40..f9046217084d 100644
 --- a/rust/src/locale/tr-TR.ftl
 +++ b/rust/src/locale/tr-TR.ftl
 @@ -1091,7 +1091,7 @@ AboutLoading = Yükleniyor…
@@ -1436,7 +1471,7 @@ index dcf26bd00d56..1b6ebb51bf95 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Web sitesi
 diff --git a/rust/src/locale/uk-UA.ftl b/rust/src/locale/uk-UA.ftl
-index 78ddfe652156..b751941e45c5 100644
+index 855f9daa3f13..831f5aa68c7b 100644
 --- a/rust/src/locale/uk-UA.ftl
 +++ b/rust/src/locale/uk-UA.ftl
 @@ -1072,7 +1072,7 @@ AboutLoading = Завантаження…
@@ -1449,7 +1484,7 @@ index 78ddfe652156..b751941e45c5 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = Вебсайт
 diff --git a/rust/src/locale/zh-CN.ftl b/rust/src/locale/zh-CN.ftl
-index 1e5b32527808..1f856a49aa37 100644
+index b5aabb0067b2..f7bd19e75fa5 100644
 --- a/rust/src/locale/zh-CN.ftl
 +++ b/rust/src/locale/zh-CN.ftl
 @@ -1095,7 +1095,7 @@ AboutLoading = 加载中…
@@ -1462,7 +1497,7 @@ index 1e5b32527808..1f856a49aa37 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = 官网
 diff --git a/rust/src/locale/zh-TW.ftl b/rust/src/locale/zh-TW.ftl
-index a369e7babc5c..7ab16fb92f20 100644
+index 98ea473a771a..193ea4edce1b 100644
 --- a/rust/src/locale/zh-TW.ftl
 +++ b/rust/src/locale/zh-TW.ftl
 @@ -1095,7 +1095,7 @@ AboutLoading = 載入中…
@@ -1475,7 +1510,7 @@ index a369e7babc5c..7ab16fb92f20 100644
  AboutLinkGitHub = GitHub
  AboutLinkWebsite = 官網
 diff --git a/rust/src/updater.rs b/rust/src/updater.rs
-index a95f2230900f..123cfd7d8d3b 100755
+index c01a0f0892d6..2936e1ddcd47 100755
 --- a/rust/src/updater.rs
 +++ b/rust/src/updater.rs
 @@ -4,10 +4,42 @@
@@ -1821,7 +1856,7 @@ index a95f2230900f..123cfd7d8d3b 100755
  #[cfg(target_os = "windows")]
  struct WindowsInstallerLaunchPlan {
      program: PathBuf,
-@@ -574,25 +643,66 @@ pub(crate) fn windows_powershell_path() -> PathBuf {
+@@ -574,25 +643,66 @@ pub fn windows_powershell_path() -> PathBuf {
      }
  }
  
@@ -2582,17 +2617,17 @@ index 4e51cde5c517..b7e17dd1d309 100644
 -
  echo 'GitHub write-safety shell tests passed.'
 diff --git a/scripts/local-check.ps1 b/scripts/local-check.ps1
-index 181d0e0e7745..079d0f971aba 100644
+index e9b7f1a2b011..32142d338d34 100644
 --- a/scripts/local-check.ps1
 +++ b/scripts/local-check.ps1
-@@ -209,7 +209,6 @@ if ($Slice -ne '') {
-             Invoke-Step "GitHub write-safety tests" (Resolve-GitBash) @("scripts/gh-safe.tests.sh")
+@@ -294,7 +294,6 @@ if ($Slice -ne '') {
          }
          if ($Slice -in @('ci', 'ci-frontend')) {
+             # Forward slashes: GitHub's Linux frontend-check job runs this slice under pwsh.
 -            Invoke-Step "Interaction guard script tests" "node" @("--test", ".github/scripts/interaction-guard.test.mjs")
-             Invoke-Step "Frontend install" "pnpm" @("--dir", "apps\desktop-tauri", "install", "--frozen-lockfile")
-             Invoke-Step "Third-party notices freshness" "pnpm" @("--dir", "apps\desktop-tauri", "run", "notices:check")
-             Invoke-Step "Frontend Oxlint" "pnpm" @("--dir", "apps\desktop-tauri", "run", "lint")
+             Invoke-Step "Frontend check scope tests" "node" @("--test", ".github/scripts/frontend-check-scope.test.mjs")
+             Invoke-Step "Frontend install" "pnpm" @("--dir", "apps/desktop-tauri", "install", "--frozen-lockfile")
+             Invoke-Step "Third-party notices freshness" "pnpm" @("--dir", "apps/desktop-tauri", "run", "notices:check")
 diff --git a/scripts/release-pipeline-common.ps1 b/scripts/release-pipeline-common.ps1
 index abdcc86f5f14..67a367ec6ede 100644
 --- a/scripts/release-pipeline-common.ps1
@@ -2608,7 +2643,7 @@ index abdcc86f5f14..67a367ec6ede 100644
  
  Set-StrictMode -Version Latest
 diff --git a/scripts/release-pipeline.tests.ps1 b/scripts/release-pipeline.tests.ps1
-index 6f846420def9..833b131bc056 100644
+index ad535ebb070c..c5da8aff803b 100644
 --- a/scripts/release-pipeline.tests.ps1
 +++ b/scripts/release-pipeline.tests.ps1
 @@ -38,16 +38,16 @@ Assert-Throws { Assert-NodeVersionAtLeast 'v24.18.0' 'v24.22.1' } 'vulnerable No
@@ -2631,7 +2666,7 @@ index 6f846420def9..833b131bc056 100644
  Assert-True (Test-CanonicalReleaseTag 'v1.2.3') 'canonical release tag accepted'
  Assert-True (-not (Test-CanonicalReleaseTag 'v1.2.3-rc.1')) 'prerelease tag rejected'
  Assert-True (-not (Test-CanonicalReleaseTag 'v01.2.3')) 'leading-zero tag rejected'
-@@ -78,52 +78,14 @@ try {
+@@ -78,54 +78,14 @@ try {
  
  $builderText = Get-Content -Raw -LiteralPath (Join-Path $scriptRoot 'windows-release-build.ps1')
  $legacySwitch = 'Upload' + 'Release'
@@ -2670,6 +2705,7 @@ index 6f846420def9..833b131bc056 100644
 -Assert-True ($releaseWorkflowText -match 'SIGNPATH_RELEASE_CERT_THUMBPRINT') 'production workflow requires the issued certificate thumbprint'
 -Assert-True ($releaseWorkflowText -match [regex]::Escape('ref: ${{ needs.sign.outputs.sha }}')) 'publisher checks out the immutable signed SHA'
 -Assert-True ($releaseWorkflowText -notmatch 'trigger-circleci|if:.*SIGNPATH_API_TOKEN') 'production workflow cannot skip SignPath or delegate to CircleCI'
+-Assert-True ($releaseWorkflowText -match '(?s)actions/setup-node@v4\s+with:\s+node-version: 24\.22\.1') 'production workflow pins Node 24 over the runner default'
 -
 -$testWorkflowText = Get-Content -Raw -LiteralPath (Join-Path $scriptRoot '..\.github\workflows\signpath-test.yml')
 -Assert-True ($testWorkflowText -match 'workflow_dispatch') 'SignPath test is manually dispatched'
@@ -2677,6 +2713,7 @@ index 6f846420def9..833b131bc056 100644
 -Assert-True ($testWorkflowText -match 'source_ref:') 'SignPath test builds a reviewed workflow source ref'
 -Assert-True ($testWorkflowText -match 'AllowTagSourceMismatch') 'SignPath test separates version label from source commit'
 -Assert-True ($testWorkflowText -notmatch 'gh release create|Publish draft') 'SignPath test cannot publish a release'
+-Assert-True ($testWorkflowText -match '(?s)actions/setup-node@v4\s+with:\s+node-version: 24\.22\.1') 'SignPath test pins Node 24 over the runner default'
 -
 -$circleConfigText = Get-Content -Raw -LiteralPath (Join-Path $scriptRoot '..\.circleci\config.yml')
 -Assert-True ($circleConfigText -notmatch 'release-build|release-publish|release-approval') 'CircleCI has no tag release jobs'
@@ -2688,10 +2725,10 @@ index 6f846420def9..833b131bc056 100644
 +    Assert-True (-not (Test-Path (Join-Path $scriptRoot $removedScript))) "$removedScript removed"
 +}
  
- # #761: release binaries link the C runtime statically and the verifier rejects dynamic CRT imports.
- Assert-True ($builderText -match [regex]::Escape('-C target-feature=+crt-static')) 'release build links the C runtime statically'
+ Assert-True ($builderText -match '(?s)if \(-not \(Get-Command node -ErrorAction SilentlyContinue\)\) \{\s+foreach \(\$nodeRoot') 'release build adds fallback Node folders only when no Node is on PATH'
+ 
 diff --git a/scripts/windows-release-build.ps1 b/scripts/windows-release-build.ps1
-index 9afef3f73973..2633edb279da 100644
+index 3d8df0aa4e99..788123312d25 100644
 --- a/scripts/windows-release-build.ps1
 +++ b/scripts/windows-release-build.ps1
 @@ -40,7 +40,7 @@
@@ -2717,8 +2754,8 @@ index 9afef3f73973..2633edb279da 100644
      }
  }
  
-@@ -295,6 +300,11 @@ try {
-     $version = Get-AppVersion -CargoTomlPath (Join-Path $SourceDir "rust\Cargo.toml")
+@@ -301,6 +306,11 @@ try {
+     $version = Get-AppVersion -CargoTomlPath (Join-Path $SourceDir "rust\app\Cargo.toml")
  
      $env:APP_VERSION = $version
 +    $buildSha = if ($env:GITHUB_SHA) { $env:GITHUB_SHA.Trim() } else { $commit }

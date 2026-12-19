@@ -83,6 +83,18 @@ Rules for the fix:
 - 9001 uses upstream's static CRT setting and checks. Keep the fork's
   build SHA tracking and release channel.
 
+### Resolution notes for d1b4c68
+
+- 0103 keeps upstream's `pub use` of `family_quota_lanes` (the Antigravity
+  provider is now its own crate and `rust/app` calls it) and still gates the
+  remote module behind `#[cfg(test)]`.
+- 0105 adds its locale strings and settings helpers next to upstream's new
+  ones; both sides are kept.
+- 9001 takes the fork's `.coderabbit.yaml` and `README.md` whole and drops
+  upstream's release/SignPath/CircleCI workflow assertions (the fork deletes
+  those files). `local-check.ps1` keeps upstream's forward slashes and the
+  frontend-check-scope test, without the deleted interaction-guard test.
+
 ### Where docs go
 
 - How the fork is kept (branches, bumps, releases, CI): this branch's

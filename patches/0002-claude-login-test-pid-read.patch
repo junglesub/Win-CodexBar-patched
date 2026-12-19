@@ -11,13 +11,13 @@ panicked. The test now polls until the file holds a parsable pid.
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01JYUCUBkcwD8mwbjrqJvjA9
 ---
- rust/src/providers/claude/accounts/login.rs | 18 ++++++++++++++----
+ .../src/providers/claude/accounts/login.rs     | 18 ++++++++++++++----
  1 file changed, 14 insertions(+), 4 deletions(-)
 
-diff --git a/rust/src/providers/claude/accounts/login.rs b/rust/src/providers/claude/accounts/login.rs
+diff --git a/rust/provider-groups/claude/src/providers/claude/accounts/login.rs b/rust/provider-groups/claude/src/providers/claude/accounts/login.rs
 index 94512fb5acb2..8924cec18b60 100644
---- a/rust/src/providers/claude/accounts/login.rs
-+++ b/rust/src/providers/claude/accounts/login.rs
+--- a/rust/provider-groups/claude/src/providers/claude/accounts/login.rs
++++ b/rust/provider-groups/claude/src/providers/claude/accounts/login.rs
 @@ -484,11 +484,21 @@ mod tests {
              .stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
          let pid_file = dir.path().join("child.pid");
