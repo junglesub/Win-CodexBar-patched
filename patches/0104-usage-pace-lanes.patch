@@ -33,8 +33,8 @@ updates also drop hidden Codex Spark rows.
  .../src/types/generated/PaceSnapshot.ts       |  8 ++
  .../ProviderUsagePresentationSnapshot.ts      |  9 ++
  .../types/generated/ProviderUsageSnapshot.ts  |  9 ++
- rust/src/cli/serve/dashboard/snapshot.rs      |  6 ++
- rust/src/cli/usage/render.rs                  |  2 +
+ rust/app/src/cli/serve/dashboard/snapshot.rs  |  6 ++
+ rust/app/src/cli/usage/render.rs              |  2 +
  rust/src/core/usage_pace.rs                   | 21 +++++
  rust/src/locale.rs                            |  3 +
  rust/src/locale/en-US.ftl                     |  3 +
@@ -286,10 +286,10 @@ index 96fd5d630a3d..bfd3f89dc8f6 100644
          }),
          open_ai_api_usage: Some(OpenAiApiUsageSnapshot {
 diff --git a/apps/desktop-tauri/src-tauri/src/events.rs b/apps/desktop-tauri/src-tauri/src/events.rs
-index 673346329f36..75a460ab88a3 100644
+index cb8401326175..72dc150bad88 100644
 --- a/apps/desktop-tauri/src-tauri/src/events.rs
 +++ b/apps/desktop-tauri/src-tauri/src/events.rs
-@@ -147,8 +147,12 @@ pub fn emit_surface_mode_changed(
+@@ -150,8 +150,12 @@ pub fn emit_surface_mode_changed(
  
  pub fn emit_provider_updated(app: &AppHandle, snapshot: &ProviderUsageSnapshot) {
      let settings = codexbar::settings::Settings::load();
@@ -305,7 +305,7 @@ index 673346329f36..75a460ab88a3 100644
  }
  
 diff --git a/apps/desktop-tauri/src/components/MenuCard.test.tsx b/apps/desktop-tauri/src/components/MenuCard.test.tsx
-index 05d26e694aca..50e75176b70f 100644
+index e24a0ee8cbd4..93f36cfe1b85 100644
 --- a/apps/desktop-tauri/src/components/MenuCard.test.tsx
 +++ b/apps/desktop-tauri/src/components/MenuCard.test.tsx
 @@ -90,6 +90,8 @@ function provider(
@@ -405,10 +405,10 @@ index d0d27cda0b88..a0bb5a5d7bea 100644
      trayStatusLabel: null,
      fetchDurationMs: null,
 diff --git a/apps/desktop-tauri/src/i18n/keyGroups/core.ts b/apps/desktop-tauri/src/i18n/keyGroups/core.ts
-index 98102757dd20..3e58a66b340f 100644
+index e22475634430..021a3dc8864c 100644
 --- a/apps/desktop-tauri/src/i18n/keyGroups/core.ts
 +++ b/apps/desktop-tauri/src/i18n/keyGroups/core.ts
-@@ -1014,6 +1014,9 @@ export const CORE_LOCALE_KEYS = [
+@@ -1015,6 +1015,9 @@ export const CORE_LOCALE_KEYS = [
    "DetailPaceFarBehind",
    "DetailPaceRunsOutIn",
    "DetailPaceWillLastToReset",
@@ -707,10 +707,10 @@ index 14da2bad70e9..27d619e2cdec 100644
          stage: "slightly_behind",
          deltaPercent: 4,
 diff --git a/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx b/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx
-index 3e144d761710..b968e9241c2c 100644
+index 2dd6ab3a935e..b2f85e585da6 100644
 --- a/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx
 +++ b/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx
-@@ -134,6 +134,8 @@ function provider(id: string, displayName: string, used = 20): ProviderUsageSnap
+@@ -137,6 +137,8 @@ function provider(id: string, displayName: string, used = 20): ProviderUsageSnap
      error: null,
      errorState: "ready",
      pace: null,
@@ -813,10 +813,10 @@ index 2d469bec787f..11ce2b1c2c8e 100644
  /**
   * The card shows a cached reading because the latest quota refresh failed.
   * Sent only when true, so fresh snapshots keep the same wire shape.
-diff --git a/rust/src/cli/serve/dashboard/snapshot.rs b/rust/src/cli/serve/dashboard/snapshot.rs
+diff --git a/rust/app/src/cli/serve/dashboard/snapshot.rs b/rust/app/src/cli/serve/dashboard/snapshot.rs
 index b0a08c3b05cd..eaf8e12b0016 100644
---- a/rust/src/cli/serve/dashboard/snapshot.rs
-+++ b/rust/src/cli/serve/dashboard/snapshot.rs
+--- a/rust/app/src/cli/serve/dashboard/snapshot.rs
++++ b/rust/app/src/cli/serve/dashboard/snapshot.rs
 @@ -200,6 +200,10 @@ pub struct PacePayload {
      #[serde(skip_serializing_if = "Option::is_none")]
      pub run_out_probability: Option<f64>,
@@ -837,11 +837,11 @@ index b0a08c3b05cd..eaf8e12b0016 100644
      }
  }
  
-diff --git a/rust/src/cli/usage/render.rs b/rust/src/cli/usage/render.rs
-index cd3a7280d27e..cd889c4aaf8b 100644
---- a/rust/src/cli/usage/render.rs
-+++ b/rust/src/cli/usage/render.rs
-@@ -151,6 +151,8 @@ fn pace_json(pace: UsagePace) -> serde_json::Value {
+diff --git a/rust/app/src/cli/usage/render.rs b/rust/app/src/cli/usage/render.rs
+index afb3294a71db..4a6c8a8ebe57 100644
+--- a/rust/app/src/cli/usage/render.rs
++++ b/rust/app/src/cli/usage/render.rs
+@@ -152,6 +152,8 @@ fn pace_json(pace: UsagePace) -> serde_json::Value {
          "deltaPercent": pace.delta_percent,
          "expectedUsedPercent": pace.expected_used_percent,
          "willLastToReset": pace.will_last_to_reset,
@@ -897,10 +897,10 @@ index d1174a804c39..ae53945d6b7a 100755
      /// calendar injected so the results do not depend on the machine.
      mod daily_target {
 diff --git a/rust/src/locale.rs b/rust/src/locale.rs
-index 8fa0b76921e7..f795eff13688 100644
+index 3a33eb7be0d9..ca99307b1c1a 100644
 --- a/rust/src/locale.rs
 +++ b/rust/src/locale.rs
-@@ -1297,6 +1297,9 @@ locale_keys! {
+@@ -1346,6 +1346,9 @@ locale_keys! {
      DetailPaceFarBehind,
      DetailPaceRunsOutIn,
      DetailPaceWillLastToReset,
@@ -911,7 +911,7 @@ index 8fa0b76921e7..f795eff13688 100644
      ApiSpendTitle,
      PayAsYouGoTitle,
 diff --git a/rust/src/locale/en-US.ftl b/rust/src/locale/en-US.ftl
-index bb04a9c69efa..0595316ffddc 100644
+index f23fe0449420..184a702d254e 100644
 --- a/rust/src/locale/en-US.ftl
 +++ b/rust/src/locale/en-US.ftl
 @@ -827,6 +827,9 @@ DetailPaceBehind = Behind
@@ -925,7 +925,7 @@ index bb04a9c69efa..0595316ffddc 100644
  ApiSpendTitle = API spend
  PayAsYouGoTitle = Pay-as-you-go
 diff --git a/rust/src/locale/es-MX.ftl b/rust/src/locale/es-MX.ftl
-index 0cb737a88614..163725533dc8 100644
+index 3ff4e9f745e1..3d2594497c79 100644
 --- a/rust/src/locale/es-MX.ftl
 +++ b/rust/src/locale/es-MX.ftl
 @@ -855,6 +855,9 @@ DetailPaceBehind = Atrasado
@@ -939,7 +939,7 @@ index 0cb737a88614..163725533dc8 100644
  ApiSpendTitle = Gasto de API
  PayAsYouGoTitle = Facturación de pago por uso
 diff --git a/rust/src/locale/ja-JP.ftl b/rust/src/locale/ja-JP.ftl
-index c5431bb719ca..e0bc15cceb0a 100644
+index 6fff4b303512..53e0b9566131 100644
 --- a/rust/src/locale/ja-JP.ftl
 +++ b/rust/src/locale/ja-JP.ftl
 @@ -781,6 +781,9 @@ DetailPaceBehind = 遅れ
@@ -953,7 +953,7 @@ index c5431bb719ca..e0bc15cceb0a 100644
  ApiSpendTitle = API 費用
  PayAsYouGoTitle = 従量課金制
 diff --git a/rust/src/locale/ko-KR.ftl b/rust/src/locale/ko-KR.ftl
-index 327c68adbff8..f2e2af868a9b 100644
+index 4a805a570981..eb6db498dde3 100644
 --- a/rust/src/locale/ko-KR.ftl
 +++ b/rust/src/locale/ko-KR.ftl
 @@ -855,6 +855,9 @@ DetailPaceBehind = 느림
@@ -967,7 +967,7 @@ index 327c68adbff8..f2e2af868a9b 100644
  ApiSpendTitle = API 비용
  PayAsYouGoTitle = 종량제 청구
 diff --git a/rust/src/locale/ru-RU.ftl b/rust/src/locale/ru-RU.ftl
-index b8d80fe0270e..a0b1e3840cc6 100644
+index 398a9f386cbe..90dd6e651f44 100644
 --- a/rust/src/locale/ru-RU.ftl
 +++ b/rust/src/locale/ru-RU.ftl
 @@ -827,6 +827,9 @@ DetailPaceBehind = позади
@@ -981,7 +981,7 @@ index b8d80fe0270e..a0b1e3840cc6 100644
  ApiSpendTitle = Расходы на API
  PayAsYouGoTitle = Оплата по факту использования
 diff --git a/rust/src/locale/tr-TR.ftl b/rust/src/locale/tr-TR.ftl
-index a77952ca5ae0..20c2fa09ae81 100644
+index b970fbdd8c21..628ed95cfc46 100644
 --- a/rust/src/locale/tr-TR.ftl
 +++ b/rust/src/locale/tr-TR.ftl
 @@ -827,6 +827,9 @@ DetailPaceBehind = Geride
@@ -995,7 +995,7 @@ index a77952ca5ae0..20c2fa09ae81 100644
  ApiSpendTitle = API harcaması
  PayAsYouGoTitle = Kullandıkça öde faturalandırması
 diff --git a/rust/src/locale/zh-CN.ftl b/rust/src/locale/zh-CN.ftl
-index ba72194e993e..31d35984b41c 100644
+index 9a6cc4046fc9..c577ef4ff6af 100644
 --- a/rust/src/locale/zh-CN.ftl
 +++ b/rust/src/locale/zh-CN.ftl
 @@ -781,6 +781,9 @@ DetailPaceBehind = 落后
@@ -1009,7 +1009,7 @@ index ba72194e993e..31d35984b41c 100644
  ApiSpendTitle = API 花费
  PayAsYouGoTitle = 按量付费计费
 diff --git a/rust/src/locale/zh-TW.ftl b/rust/src/locale/zh-TW.ftl
-index f68d122f0cf6..4ee7f8fab114 100644
+index 755bf0811cbb..82ed5898536e 100644
 --- a/rust/src/locale/zh-TW.ftl
 +++ b/rust/src/locale/zh-TW.ftl
 @@ -781,6 +781,9 @@ DetailPaceBehind = 落後

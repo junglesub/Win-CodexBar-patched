@@ -11,12 +11,12 @@ snapshot instead of publishing the 3P-only one.
  .../sections/UsageSourceSection.test.tsx      |   6 +-
  .../providers/sections/usageSourcePolicy.ts   |  16 ++-
  docs/PROVIDERS.md                             |  23 ++++
- rust/src/core/provider_registry_snapshot.txt  |   2 +-
- rust/src/host/command_runner.rs               |   1 +
  .../providers/antigravity/legacy_status.rs    |  32 ++++-
- rust/src/providers/antigravity/mod.rs         | 127 +++++++++++------
+ .../src/providers/antigravity/mod.rs          | 127 +++++++++++------
  .../providers/antigravity/offline_reason.rs   |  29 ++++
- rust/src/providers/antigravity/tests.rs       | 128 ++++++++++++++++++
+ .../src/providers/antigravity/tests.rs        | 128 ++++++++++++++++++
+ .../providers/provider_registry_snapshot.txt  |   2 +-
+ rust/src/host/command_runner.rs               |   1 +
  9 files changed, 311 insertions(+), 53 deletions(-)
 
 diff --git a/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageSourceSection.test.tsx b/apps/desktop-tauri/src/surfaces/settings/providers/sections/UsageSourceSection.test.tsx
@@ -85,10 +85,10 @@ index 5d2dc0170383..1b2a7443a376 100644
    },
    nous: {
 diff --git a/docs/PROVIDERS.md b/docs/PROVIDERS.md
-index 6d9726feda20..51a03ce99ffe 100644
+index 0b9edfc30552..37ac80c06c9d 100644
 --- a/docs/PROVIDERS.md
 +++ b/docs/PROVIDERS.md
-@@ -1343,6 +1343,29 @@ The Antigravity quota summary picks one Gemini row for the primary and secondary
+@@ -1345,6 +1345,29 @@ The Antigravity quota summary picks one Gemini row for the primary and secondary
  - Every bucket stays visible as an extra window with its own usage and reset.
  - A group named like "Gemini" with no digit is shown as **Gemini** (for example **Gemini weekly**). A versioned Gemini group keeps its own name from the usage response, so a separate Gemini 4 Argon group is shown as **Gemini 4 Argon weekly**, alongside the ordinary **Gemini weekly** quota (upstream #4585).
  
@@ -118,35 +118,10 @@ index 6d9726feda20..51a03ce99ffe 100644
  ## Window lengths that match the Mac
  
  These providers set window lengths so their rows get the same pace as in the Mac app, and the tray tint can score them. Where the stored length differs from the Mac's, the row says so:
-diff --git a/rust/src/core/provider_registry_snapshot.txt b/rust/src/core/provider_registry_snapshot.txt
-index 72a8165e93c9..03e41928f829 100644
---- a/rust/src/core/provider_registry_snapshot.txt
-+++ b/rust/src/core/provider_registry_snapshot.txt
-@@ -25,7 +25,7 @@ Gemini cli=gemini display="Gemini" cookie=Some("gemini.google.com") color=#AB87E
- Antigravity cli=antigravity display="Antigravity" cookie=Some("antigravity.ai") color=#60BA7E deprecated=false blocking=None
-   map=["agy", "antigravity"]
-   metadata=ProviderMetadata { id: Antigravity, display_name: "Antigravity", session_label: "Claude", weekly_label: "Gemini Pro", supports_opus: true, supports_credits: false, default_enabled: false, is_primary: false, dashboard_url: None, status_page_url: None, tertiary_label_key: None }
--  sources=[Auto, Cli, OAuth] oauth=true web=false cli=true
-+  sources=[Auto, Cli] oauth=false web=false cli=true
- Copilot cli=copilot display="Copilot" cookie=None color=#A855F7 deprecated=false blocking=None
-   map=["copilot", "github"]
-   metadata=ProviderMetadata { id: Copilot, display_name: "GitHub Copilot", session_label: "Premium", weekly_label: "Chat", supports_opus: false, supports_credits: false, default_enabled: true, is_primary: false, dashboard_url: Some("https://github.com/settings/copilot"), status_page_url: Some("https://www.githubstatus.com/"), tertiary_label_key: None }
-diff --git a/rust/src/host/command_runner.rs b/rust/src/host/command_runner.rs
-index 258e43b56a22..bee06c75c306 100755
---- a/rust/src/host/command_runner.rs
-+++ b/rust/src/host/command_runner.rs
-@@ -574,6 +574,7 @@ mod tests {
-     fn large_capture_is_not_truncated() {
-         let runner = CommandRunner::new();
-         let options = CommandOptions {
-+            timeout: Duration::from_secs(60),
-             initial_delay: Duration::ZERO,
-             extra_args: vec![
-                 "-NoProfile".to_string(),
-diff --git a/rust/src/providers/antigravity/legacy_status.rs b/rust/src/providers/antigravity/legacy_status.rs
-index f4070515957f..ee0432978d09 100644
---- a/rust/src/providers/antigravity/legacy_status.rs
-+++ b/rust/src/providers/antigravity/legacy_status.rs
+diff --git a/rust/provider-groups/antigravity/src/providers/antigravity/legacy_status.rs b/rust/provider-groups/antigravity/src/providers/antigravity/legacy_status.rs
+index 3edff1a1b065..43222f0aa9de 100644
+--- a/rust/provider-groups/antigravity/src/providers/antigravity/legacy_status.rs
++++ b/rust/provider-groups/antigravity/src/providers/antigravity/legacy_status.rs
 @@ -4,6 +4,10 @@ use std::sync::OnceLock;
  
  use crate::core::{NamedRateWindow, ProviderError, RateWindow, UsageSnapshot};
@@ -157,7 +132,7 @@ index f4070515957f..ee0432978d09 100644
 +
  #[derive(Debug, Deserialize)]
  #[serde(rename_all = "camelCase")]
- pub(crate) struct UserStatusResponse {
+ pub struct UserStatusResponse {
 @@ -292,6 +296,29 @@ pub(super) fn apply_user_identity(snapshot: &mut UsageSnapshot, response: &UserS
      snapshot.login_method = resolve_plan_name(status);
  }
@@ -214,14 +189,14 @@ index f4070515957f..ee0432978d09 100644
      let mut snapshot = UsageSnapshot::new(primary);
  
      if let Some(sec) = secondary {
-diff --git a/rust/src/providers/antigravity/mod.rs b/rust/src/providers/antigravity/mod.rs
-index 2269ef13eab4..cf5ef8ec3266 100755
---- a/rust/src/providers/antigravity/mod.rs
-+++ b/rust/src/providers/antigravity/mod.rs
+diff --git a/rust/provider-groups/antigravity/src/providers/antigravity/mod.rs b/rust/provider-groups/antigravity/src/providers/antigravity/mod.rs
+index 4faf603c84ad..8adae960dc25 100755
+--- a/rust/provider-groups/antigravity/src/providers/antigravity/mod.rs
++++ b/rust/provider-groups/antigravity/src/providers/antigravity/mod.rs
 @@ -18,11 +18,13 @@ mod local_step_resolver;
  mod offline_reason;
  mod quota_summary;
- pub(crate) use quota_summary::family_quota_lanes;
+ pub use quota_summary::family_quota_lanes;
 +#[cfg(test)]
  mod remote;
  
@@ -233,7 +208,7 @@ index 2269ef13eab4..cf5ef8ec3266 100755
 +use remote::{RemoteFetcher, RemoteTransport};
  
  #[cfg(windows)]
- use crate::managed_process::{ManagedProcess, ManagedProcessConfig, ManagedProcessError};
+ use crate::managed_process::{ManagedProcess, ManagedProcessConfig};
 @@ -44,8 +46,8 @@ use std::time::Duration;
  use std::time::Instant;
  
@@ -245,7 +220,7 @@ index 2269ef13eab4..cf5ef8ec3266 100755
  };
  
  const AGY_NOT_FOUND_MESSAGE: &str =
-@@ -484,6 +486,11 @@ impl AntigravityProvider {
+@@ -476,6 +478,11 @@ impl AntigravityProvider {
                      {
                          legacy_status::apply_user_identity(&mut snapshot, &identity);
                      }
@@ -257,7 +232,7 @@ index 2269ef13eab4..cf5ef8ec3266 100755
                      return Ok(Self::fetch_result(snapshot, AntigravityStrategyId::Local));
                  }
                  Err(error) => tracing::debug!(
-@@ -508,7 +515,53 @@ impl AntigravityProvider {
+@@ -500,7 +507,53 @@ impl AntigravityProvider {
          .await?;
          let response: UserStatusResponse = serde_json::from_slice(&bytes)
              .map_err(|e| ProviderError::Parse(format!("Failed to parse response: {e}")))?;
@@ -311,7 +286,7 @@ index 2269ef13eab4..cf5ef8ec3266 100755
          Ok(Self::fetch_result(usage, AntigravityStrategyId::Local))
      }
  
-@@ -778,6 +831,9 @@ impl AntigravityProvider {
+@@ -770,6 +823,9 @@ impl AntigravityProvider {
      {
          match self.resolve_live_runtime(local_result, cli_fallback).await {
              Ok(result) => Ok(result),
@@ -321,7 +296,7 @@ index 2269ef13eab4..cf5ef8ec3266 100755
              Err(failure) => Self::resolve_probe_failure(failure, offline),
          }
      }
-@@ -795,6 +851,9 @@ impl AntigravityProvider {
+@@ -787,6 +843,9 @@ impl AntigravityProvider {
          let (mut failure, allow_managed_runtime) = match local_result {
              Ok(Some(result)) => return Ok(result),
              Ok(None) => (None, true),
@@ -331,7 +306,7 @@ index 2269ef13eab4..cf5ef8ec3266 100755
              Err(error) => {
                  if !error.is_auth_required() {
                      tracing::debug!(%error, "Antigravity local probe failed");
-@@ -866,10 +925,9 @@ impl AntigravityProvider {
+@@ -858,10 +917,9 @@ impl AntigravityProvider {
  
      /// Auto-mode step between the live runtime chain and offline history.
      ///
@@ -345,7 +320,7 @@ index 2269ef13eab4..cf5ef8ec3266 100755
      async fn resolve_with_remote_fallback<T: RemoteTransport>(
          live: Result<ProviderFetchResult, LiveFailure>,
          remote: Option<&RemoteFetcher<T>>,
-@@ -959,51 +1017,42 @@ impl Provider for AntigravityProvider {
+@@ -951,51 +1009,42 @@ impl Provider for AntigravityProvider {
          ProviderId::Antigravity
      }
  
@@ -419,10 +394,10 @@ index 2269ef13eab4..cf5ef8ec3266 100755
      }
  
      /// Antigravity's `NotInstalled` reports the local language-server probe
-diff --git a/rust/src/providers/antigravity/offline_reason.rs b/rust/src/providers/antigravity/offline_reason.rs
+diff --git a/rust/provider-groups/antigravity/src/providers/antigravity/offline_reason.rs b/rust/provider-groups/antigravity/src/providers/antigravity/offline_reason.rs
 index f9b831aa94fc..b3f67b157639 100644
---- a/rust/src/providers/antigravity/offline_reason.rs
-+++ b/rust/src/providers/antigravity/offline_reason.rs
+--- a/rust/provider-groups/antigravity/src/providers/antigravity/offline_reason.rs
++++ b/rust/provider-groups/antigravity/src/providers/antigravity/offline_reason.rs
 @@ -20,6 +20,10 @@ const DETAIL_ID: &str = "antigravity-live-unavailable";
  const DETAIL_TITLE: &str = "Live usage";
  const DETAIL_PREFIX: &str = "Live Antigravity usage is unavailable; showing offline data.";
@@ -489,10 +464,10 @@ index f9b831aa94fc..b3f67b157639 100644
      pub(super) fn remote(error: ProviderError, kind: RemoteFailureKind) -> Self {
          Self::new(error, LiveFailureReason::Remote(kind))
      }
-diff --git a/rust/src/providers/antigravity/tests.rs b/rust/src/providers/antigravity/tests.rs
+diff --git a/rust/provider-groups/antigravity/src/providers/antigravity/tests.rs b/rust/provider-groups/antigravity/src/providers/antigravity/tests.rs
 index a8453b48e2ac..df0b2c8ea043 100644
---- a/rust/src/providers/antigravity/tests.rs
-+++ b/rust/src/providers/antigravity/tests.rs
+--- a/rust/provider-groups/antigravity/src/providers/antigravity/tests.rs
++++ b/rust/provider-groups/antigravity/src/providers/antigravity/tests.rs
 @@ -2,6 +2,7 @@ use super::legacy_status::{
      ModelFamily, UserStatus, canonical_model_id, classify_model, parse_user_status,
      resolve_plan_name,
@@ -635,3 +610,28 @@ index a8453b48e2ac..df0b2c8ea043 100644
  #[cfg(windows)]
  #[tokio::test]
  async fn managed_launch_gate_keeps_the_cleanup_reserve_and_bounds_the_probe() {
+diff --git a/rust/providers/src/providers/provider_registry_snapshot.txt b/rust/providers/src/providers/provider_registry_snapshot.txt
+index 72a8165e93c9..03e41928f829 100644
+--- a/rust/providers/src/providers/provider_registry_snapshot.txt
++++ b/rust/providers/src/providers/provider_registry_snapshot.txt
+@@ -25,7 +25,7 @@ Gemini cli=gemini display="Gemini" cookie=Some("gemini.google.com") color=#AB87E
+ Antigravity cli=antigravity display="Antigravity" cookie=Some("antigravity.ai") color=#60BA7E deprecated=false blocking=None
+   map=["agy", "antigravity"]
+   metadata=ProviderMetadata { id: Antigravity, display_name: "Antigravity", session_label: "Claude", weekly_label: "Gemini Pro", supports_opus: true, supports_credits: false, default_enabled: false, is_primary: false, dashboard_url: None, status_page_url: None, tertiary_label_key: None }
+-  sources=[Auto, Cli, OAuth] oauth=true web=false cli=true
++  sources=[Auto, Cli] oauth=false web=false cli=true
+ Copilot cli=copilot display="Copilot" cookie=None color=#A855F7 deprecated=false blocking=None
+   map=["copilot", "github"]
+   metadata=ProviderMetadata { id: Copilot, display_name: "GitHub Copilot", session_label: "Premium", weekly_label: "Chat", supports_opus: false, supports_credits: false, default_enabled: true, is_primary: false, dashboard_url: Some("https://github.com/settings/copilot"), status_page_url: Some("https://www.githubstatus.com/"), tertiary_label_key: None }
+diff --git a/rust/src/host/command_runner.rs b/rust/src/host/command_runner.rs
+index aa733a0850a6..81bf3a013c77 100755
+--- a/rust/src/host/command_runner.rs
++++ b/rust/src/host/command_runner.rs
+@@ -577,6 +577,7 @@ mod tests {
+     fn large_capture_is_not_truncated() {
+         let runner = CommandRunner::new();
+         let options = CommandOptions {
++            timeout: Duration::from_secs(60),
+             initial_delay: Duration::ZERO,
+             extra_args: vec![
+                 "-NoProfile".to_string(),

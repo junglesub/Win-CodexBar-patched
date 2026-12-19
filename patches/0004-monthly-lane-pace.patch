@@ -14,14 +14,14 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01JYUCUBkcwD8mwbjrqJvjA9
 ---
  docs/CLI.md                                   |  2 +-
- rust/src/cli/serve/dashboard/snapshot.rs      | 13 ++++-
+ rust/app/src/cli/serve/dashboard/snapshot.rs  | 13 ++++-
  .../src/cli/serve/dashboard/snapshot_tests.rs | 31 ++++++++++++
- rust/src/cli/usage/render.rs                  | 48 ++++++++++++++-----
- rust/src/cli/usage_tests.rs                   | 30 ++++++++++++
+ rust/app/src/cli/usage/render.rs              | 48 ++++++++++++++-----
+ rust/app/src/cli/usage_tests.rs               | 30 ++++++++++++
  5 files changed, 109 insertions(+), 15 deletions(-)
 
 diff --git a/docs/CLI.md b/docs/CLI.md
-index 5b1450b8d8be..196ba827f9d0 100644
+index 0726f9186e2f..18991851251e 100644
 --- a/docs/CLI.md
 +++ b/docs/CLI.md
 @@ -258,7 +258,7 @@ The desktop app can run the same server for you from Settings > Advanced > HTTP
@@ -33,10 +33,10 @@ index 5b1450b8d8be..196ba827f9d0 100644
  
  Add `refresh=1` to `/usage` (`/usage?refresh=1`) to ask for a new measurement. Only the exact value `1` counts. Concurrent requests join a running measurement, and forced measurements wait at least five seconds between starts for each provider. A request that times out while it waits keeps its place, as the fetch behind a timed-out row does.
  
-diff --git a/rust/src/cli/serve/dashboard/snapshot.rs b/rust/src/cli/serve/dashboard/snapshot.rs
+diff --git a/rust/app/src/cli/serve/dashboard/snapshot.rs b/rust/app/src/cli/serve/dashboard/snapshot.rs
 index 5194d0d656b4..b0a08c3b05cd 100644
---- a/rust/src/cli/serve/dashboard/snapshot.rs
-+++ b/rust/src/cli/serve/dashboard/snapshot.rs
+--- a/rust/app/src/cli/serve/dashboard/snapshot.rs
++++ b/rust/app/src/cli/serve/dashboard/snapshot.rs
 @@ -554,9 +554,18 @@ fn make_pace(usage: &UsageSnapshot, weekly_work_days: Option<u8>) -> Option<Prov
              .as_ref()
              .and_then(|window| UsagePace::weekly(window, None, 10080, weekly_work_days))
@@ -58,10 +58,10 @@ index 5194d0d656b4..b0a08c3b05cd 100644
  }
  
  /// Upstream `PacePayload` mapping: rounded percents, camelCase stage names.
-diff --git a/rust/src/cli/serve/dashboard/snapshot_tests.rs b/rust/src/cli/serve/dashboard/snapshot_tests.rs
+diff --git a/rust/app/src/cli/serve/dashboard/snapshot_tests.rs b/rust/app/src/cli/serve/dashboard/snapshot_tests.rs
 index ac3369ea2464..5c7034183f61 100644
---- a/rust/src/cli/serve/dashboard/snapshot_tests.rs
-+++ b/rust/src/cli/serve/dashboard/snapshot_tests.rs
+--- a/rust/app/src/cli/serve/dashboard/snapshot_tests.rs
++++ b/rust/app/src/cli/serve/dashboard/snapshot_tests.rs
 @@ -800,6 +800,37 @@ mod tests {
          assert!(accounts[1]["pace"].is_null());
      }
@@ -100,11 +100,11 @@ index ac3369ea2464..5c7034183f61 100644
      #[test]
      fn cost_snapshot_from_fetch_does_not_leak_into_credits() {
          let mut result = fetch_result(1.0, None, None);
-diff --git a/rust/src/cli/usage/render.rs b/rust/src/cli/usage/render.rs
-index 50c2e0b2feb8..cd3a7280d27e 100644
---- a/rust/src/cli/usage/render.rs
-+++ b/rust/src/cli/usage/render.rs
-@@ -90,7 +90,7 @@ pub fn render_json_result(
+diff --git a/rust/app/src/cli/usage/render.rs b/rust/app/src/cli/usage/render.rs
+index 8f8d70b9f55f..afb3294a71db 100644
+--- a/rust/app/src/cli/usage/render.rs
++++ b/rust/app/src/cli/usage/render.rs
+@@ -91,7 +91,7 @@ pub fn render_json_result(
  }
  
  /// The optional `pace` object shared by `usage --json` rows and `serve`
@@ -113,7 +113,7 @@ index 50c2e0b2feb8..cd3a7280d27e 100644
  pub(in crate::cli) fn usage_pace_json(
      provider_id: ProviderId,
      usage: &UsageSnapshot,
-@@ -121,11 +121,17 @@ pub(in crate::cli) fn usage_pace_json(
+@@ -122,11 +122,17 @@ pub(in crate::cli) fn usage_pace_json(
              })
          })
          .map(pace_json);
@@ -132,7 +132,7 @@ index 50c2e0b2feb8..cd3a7280d27e 100644
          })
      })
  }
-@@ -185,6 +191,21 @@ fn lane_pace(
+@@ -186,6 +192,21 @@ fn lane_pace(
      lane_pace_at(provider, window, Utc::now(), pace_work_days, fallback)
  }
  
@@ -154,7 +154,7 @@ index 50c2e0b2feb8..cd3a7280d27e 100644
  /// Upstream `CLIRenderer.paceMinimumExpectedPercent`: reset-window pace is
  /// hidden until at least 3% of the window is expected to be used.
  const RESET_WINDOW_MINIMUM_EXPECTED_PERCENT: f64 = 3.0;
-@@ -320,11 +341,7 @@ fn append_usage_window_lines(
+@@ -321,11 +342,7 @@ fn append_usage_window_lines(
              .and_then(|minutes| UsagePace::weekly(&usage.primary, None, minutes, pace_work_days))
      });
      if let Some(pace) = primary_pace {
@@ -167,7 +167,7 @@ index 50c2e0b2feb8..cd3a7280d27e 100644
      }
      append_secondary_window_line(
          lines,
-@@ -347,6 +364,9 @@ fn append_usage_window_lines(
+@@ -348,6 +365,9 @@ fn append_usage_window_lines(
              _ => "Tertiary",
          };
          append_window_line(lines, label, tertiary, use_color);
@@ -177,7 +177,7 @@ index 50c2e0b2feb8..cd3a7280d27e 100644
      }
      for extra in &usage.extra_rate_windows {
          if extra.usage_known {
-@@ -454,15 +474,19 @@ fn append_secondary_window_line(
+@@ -455,15 +475,19 @@ fn append_secondary_window_line(
              UsagePace::weekly(secondary, None, window_minutes, pace_work_days)
          });
          if let Some(pace) = pace {
@@ -202,10 +202,10 @@ index 50c2e0b2feb8..cd3a7280d27e 100644
  fn append_model_specific_line(
      lines: &mut Vec<String>,
      model_specific: Option<&RateWindow>,
-diff --git a/rust/src/cli/usage_tests.rs b/rust/src/cli/usage_tests.rs
-index 3d5b52843f7a..d862d0ed7b31 100644
---- a/rust/src/cli/usage_tests.rs
-+++ b/rust/src/cli/usage_tests.rs
+diff --git a/rust/app/src/cli/usage_tests.rs b/rust/app/src/cli/usage_tests.rs
+index ce9c9becbfee..2b3dd605bcce 100644
+--- a/rust/app/src/cli/usage_tests.rs
++++ b/rust/app/src/cli/usage_tests.rs
 @@ -53,6 +53,36 @@ fn sample_swap_account() -> ClaudeSwapAccount {
      }
  }

@@ -250,7 +250,7 @@ index bd23fdbe8f7b..8866ac30e36c 100644
          promote_tray_icon: false,
          claude_daily_routines_usage_visible: false,
 diff --git a/apps/desktop-tauri/src-tauri/src/commands/settings.rs b/apps/desktop-tauri/src-tauri/src/commands/settings.rs
-index 3002b05af80f..c3804caa8793 100644
+index 3faba52167e8..cee9fdf21d44 100644
 --- a/apps/desktop-tauri/src-tauri/src/commands/settings.rs
 +++ b/apps/desktop-tauri/src-tauri/src/commands/settings.rs
 @@ -128,6 +128,8 @@ pub struct SettingsUpdate {
@@ -6846,10 +6846,10 @@ index dca9246a5445..cded1abe161a 100644
  export const FLOATBAR_WINDOW_LABEL = "floatbar";
 -
 diff --git a/apps/desktop-tauri/src/i18n/keyGroups/core.ts b/apps/desktop-tauri/src/i18n/keyGroups/core.ts
-index 3e58a66b340f..7551bce5101a 100644
+index 021a3dc8864c..2f1dd24b00db 100644
 --- a/apps/desktop-tauri/src/i18n/keyGroups/core.ts
 +++ b/apps/desktop-tauri/src/i18n/keyGroups/core.ts
-@@ -1135,6 +1135,7 @@ export const CORE_LOCALE_KEYS = [
+@@ -1136,6 +1136,7 @@ export const CORE_LOCALE_KEYS = [
    "FloatBarRemainingSuffix",
    "FloatBarShowCost",
    "FloatBarShowCostDescription",
@@ -6858,10 +6858,10 @@ index 3e58a66b340f..7551bce5101a 100644
    "BannerUpdateAvailablePrefix",
    "BannerDownloadButton",
 diff --git a/apps/desktop-tauri/src/i18n/keyGroups/shell.ts b/apps/desktop-tauri/src/i18n/keyGroups/shell.ts
-index 32ab7a7bf197..261f3a68fdab 100644
+index 61734213c6ac..d6f01a125062 100644
 --- a/apps/desktop-tauri/src/i18n/keyGroups/shell.ts
 +++ b/apps/desktop-tauri/src/i18n/keyGroups/shell.ts
-@@ -108,9 +108,35 @@ export const SHELL_LOCALE_KEYS = [
+@@ -110,9 +110,35 @@ export const SHELL_LOCALE_KEYS = [
    "FloatBarShowResetInline",
    "FloatBarShowResetInlineHelper",
    "FloatBarShowWeekly",
@@ -6961,10 +6961,10 @@ index a7aae88d5a2e..1087f65cd010 100644
 +  margin: 0;
 +}
 diff --git a/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx b/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx
-index b968e9241c2c..d306424cb582 100644
+index b2f85e585da6..2746cb4956c9 100644
 --- a/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx
 +++ b/apps/desktop-tauri/src/surfaces/TrayPanel.test.tsx
-@@ -195,6 +195,10 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
+@@ -198,6 +198,10 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
      menuBarPaceReservePositive: false,
      providersSortedAlphabetically: false,
      showAsUsed: true,
@@ -6975,7 +6975,7 @@ index b968e9241c2c..d306424cb582 100644
      showAllTokenAccountsInMenu: false,
      enableAnimations: true,
      resetTimeRelative: true,
-@@ -226,6 +230,8 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
+@@ -229,6 +233,8 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
      providerMetrics: {},
      floatBarEnabled: false,
      floatBarOpacity: 80,
@@ -6984,7 +6984,7 @@ index b968e9241c2c..d306424cb582 100644
      floatBarScale: 100,
      floatBarOrientation: "horizontal",
      floatBarStyle: "floating",
-@@ -233,9 +239,11 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
+@@ -236,9 +242,11 @@ function settings(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {
      floatBarProviderIds: [],
      floatBarDarkText: false,
      floatBarShowResetInline: false,
@@ -7124,10 +7124,10 @@ index e9f6d281e463..cd6f48e690be 100644
   * Optional user-entered Copilot seat AI-credit allowance; `null` clears it.
   */
 diff --git a/docs/ARCHITECTURE.md b/docs/ARCHITECTURE.md
-index ddeab8bbf48e..9ddaed2468ee 100644
+index 78729dbdd936..f5292b2c5627 100644
 --- a/docs/ARCHITECTURE.md
 +++ b/docs/ARCHITECTURE.md
-@@ -52,6 +52,8 @@ Settings is a separate window with a sidebar. `shell/settings_window.rs` owns it
+@@ -56,6 +56,8 @@ Settings is a separate window with a sidebar. `shell/settings_window.rs` owns it
  
  The float bar is an optional always-on-top strip. `floatbar/` owns it. Its window builder must pin `.theme(Some(tauri::Theme::Dark))`. WebView2 resolves `prefers-color-scheme` on a process profile that all windows share, so an unpinned float bar flips the other windows when the theme is `auto`.
  
@@ -7137,10 +7137,10 @@ index ddeab8bbf48e..9ddaed2468ee 100644
  
  ### Provider refresh
 diff --git a/docs/CONFIGURATION.md b/docs/CONFIGURATION.md
-index aa108105e3d9..35045bdf8fd3 100644
+index a35146df3492..7184d1d660da 100644
 --- a/docs/CONFIGURATION.md
 +++ b/docs/CONFIGURATION.md
-@@ -242,7 +242,7 @@ With **Local sessions only** on, the desktop app's agent sessions never run `tai
+@@ -243,7 +243,7 @@ With **Local sessions only** on, the desktop app's agent sessions never run `tai
  
  Tailscale discovery runs only a standalone `tailscale.exe` found on `PATH`. The GUI client `tailscale-ipn.exe`, `.cmd`/`.bat` launchers, and symlinks are never executed. If no standalone CLI is found, Tailscale discovery is skipped without an error row.
  
@@ -7149,7 +7149,7 @@ index aa108105e3d9..35045bdf8fd3 100644
  
  | Key | Values | Default |
  | --- | --- | --- |
-@@ -253,8 +253,9 @@ The float bar section is on this pane too. Every control except the first is dis
+@@ -254,8 +254,9 @@ The float bar section is on this pane too. Every control except the first is dis
  | `float_bar_scale` | 75 to 200 | 100 |
  | `float_bar_show_cost` | on, off | off |
  | `float_bar_show_reset_inline` | on, off | off |
@@ -7160,7 +7160,7 @@ index aa108105e3d9..35045bdf8fd3 100644
  | `float_bar_dark_text` (Invert Colors) | on, off | off |
  | `float_bar_click_through` | on, off | off |
  
-@@ -361,7 +362,7 @@ These keys are exported (`ALLOWED_PREFERENCES` in `rust/src/settings/preferences
+@@ -362,7 +363,7 @@ These keys are exported (`ALLOWED_PREFERENCES` in `rust/src/settings/preferences
  | Display | `show_pace`, `show_as_used`, `reset_time_relative`, `show_reset_when_exhausted`, `hide_personal_info`, `menu_bar_shows_highest_usage`, `menu_bar_shows_percent`, `menu_bar_icon_style`, `merged_overview_selected_providers`, `merged_overview_all_accounts`, `quota_warning_markers_visible`, `workday_tick_style`, `tray_icon_mode`, `switcher_shows_icons`, `providers_sorted_alphabetically`, `overview_layout`, `menu_bar_display_mode` |
  | Providers | `provider_order`, `enabled_providers`, `provider_metrics`, `provider_quota_warnings` |
  | Look | `theme`, `ui_language`, `ui_language_follows_system`, `window_scale_percent`, `tray_scale_percent`, `tray_panel_style`, `tray_panel_width` |
@@ -7169,7 +7169,7 @@ index aa108105e3d9..35045bdf8fd3 100644
  | Cost | `cost_reporting_period`, `cost_usage_enabled`, `spend_dashboard_period`, `spend_dashboard_hidden_source_ids`, `preferred_currency_code` |
  | Shortcuts | `switcher_shortcuts` |
  
-@@ -504,6 +505,89 @@ Each `agy` process that Win-CodexBar starts (the version check, the usage report
+@@ -505,6 +506,89 @@ Each `agy` process that Win-CodexBar starts (the version check, the usage report
  
  Other providers keep their own override rules.
  
@@ -7258,12 +7258,12 @@ index aa108105e3d9..35045bdf8fd3 100644
 +
  ## Source mode
  
- The CLI `--source` values are `auto`, `web`, `cli` and `oauth` (see `codexbar usage --help`). Which ones a provider supports is defined by its module in `rust/src/providers/`. Upstream also documents `api`; don't copy upstream tables.
+ The CLI `--source` values are `auto`, `web`, `cli` and `oauth` (see `codexbar usage --help`). Which ones a provider supports is defined by its module in `rust/providers/src/providers/`. Upstream also documents `api`; don't copy upstream tables.
 diff --git a/rust/src/locale.rs b/rust/src/locale.rs
-index f795eff13688..761b6ff6399c 100644
+index ca99307b1c1a..1b0e92b1bc78 100644
 --- a/rust/src/locale.rs
 +++ b/rust/src/locale.rs
-@@ -1416,8 +1416,10 @@ locale_keys! {
+@@ -1465,8 +1465,10 @@ locale_keys! {
      PanelBlockedByMonthlyLimit,
      FloatBarNoProviders,
      FloatBarRemainingSuffix,
@@ -7274,7 +7274,7 @@ index f795eff13688..761b6ff6399c 100644
  
      // Tauri desktop shell — update banner
      BannerCheckingForUpdates,
-@@ -1598,13 +1600,38 @@ locale_keys! {
+@@ -1647,13 +1649,38 @@ locale_keys! {
      FloatBarShowResetInline,
      FloatBarShowResetInlineHelper,
      FloatBarShowWeekly,
@@ -7315,7 +7315,7 @@ index f795eff13688..761b6ff6399c 100644
      // Tauri desktop shell — About / app identity
      AppName,
 diff --git a/rust/src/locale/en-US.ftl b/rust/src/locale/en-US.ftl
-index 0595316ffddc..434641cbb7ad 100644
+index 184a702d254e..c4d952af55b4 100644
 --- a/rust/src/locale/en-US.ftl
 +++ b/rust/src/locale/en-US.ftl
 @@ -360,8 +360,8 @@ Last30DaysCostFull = Last 30 days: ${ "{:.2}" } • { "{}" } tokens
@@ -7375,14 +7375,14 @@ index 0595316ffddc..434641cbb7ad 100644
  AppName = CodexBar
  SettingsWindowTitle = CodexBar Settings
  ErrorPrefix = Error:
-@@ -1982,3 +2008,5 @@ AcknowledgementsAuthor = Author
- AcknowledgementsAuthors = Authors
- AcknowledgementsLicense = License
- AcknowledgementsStandardText = Standard license text. This package ships no license file.
+@@ -2081,3 +2107,5 @@ UsageSourceVeniceWebDesc = Uses the Venice API key or token account; browser ses
+ UsageSourceVeniceCreditsDesc = Reads Venice subscription credits from the selected browser session or manual cookie header.
+ UsageSourceCommandCodeManualDesc = Uses the active saved session only when the cookie source is Manual; otherwise the configured Command Code API key or browser cookies.
+ UsageSourceCommandCodeApiDesc = Uses the configured Command Code API key only; browser cookies are never read.
 +
 +FloatBarThirtyDayShort = 30d
 diff --git a/rust/src/locale/es-MX.ftl b/rust/src/locale/es-MX.ftl
-index 163725533dc8..4963efda07a0 100644
+index 3d2594497c79..d4eb40c361b0 100644
 --- a/rust/src/locale/es-MX.ftl
 +++ b/rust/src/locale/es-MX.ftl
 @@ -314,8 +314,8 @@ Last30DaysCostFull = Últimos 30 días: ${ "{:.2}" } • { "{}" } tokens
@@ -7427,10 +7427,10 @@ index 163725533dc8..4963efda07a0 100644
  BannerCheckingForUpdates = Buscando actualizaciones…
  BannerUpdateAvailablePrefix = Actualización
  BannerDownloadButton = Descargar
-@@ -1979,3 +1996,16 @@ AcknowledgementsAuthor = Autor
- AcknowledgementsAuthors = Autores
- AcknowledgementsLicense = Licencia
- AcknowledgementsStandardText = Texto de licencia estándar. El paquete no incluye un archivo de licencia.
+@@ -2078,3 +2095,16 @@ UsageSourceVeniceWebDesc = Usa la clave API o la cuenta de token de Venice; las
+ UsageSourceVeniceCreditsDesc = Lee los créditos de suscripción de Venice desde la sesión del navegador seleccionada o el encabezado de cookies manual.
+ UsageSourceCommandCodeManualDesc = Usa la sesión guardada activa solo cuando el origen de cookies es Manual; si no, usa la clave API de Command Code configurada o las cookies del navegador.
+ UsageSourceCommandCodeApiDesc = Usa solo la clave API de Command Code configurada; nunca se leen cookies del navegador.
 +
 +FloatBarBackgroundColor = Color de fondo
 +FloatBarBackgroundOpacity = Opacidad del fondo
@@ -7445,7 +7445,7 @@ index 163725533dc8..4963efda07a0 100644
 +FloatBarExhaustedWeekdayTime = Mostrar día de la semana en lugar de la fecha
 +FloatBarExhaustedWeekdayTimeHelper = Muestra lun, mar, mié en lugar de la fecha cuando el restablecimiento cae en la próxima semana.
 diff --git a/rust/src/locale/ja-JP.ftl b/rust/src/locale/ja-JP.ftl
-index e0bc15cceb0a..3b66d43ffca5 100644
+index 53e0b9566131..e1f1d514298c 100644
 --- a/rust/src/locale/ja-JP.ftl
 +++ b/rust/src/locale/ja-JP.ftl
 @@ -314,8 +314,8 @@ Last30DaysCostFull = 過去30日間：${ "{:.2}" } • { "{}" }トークン
@@ -7500,10 +7500,10 @@ index e0bc15cceb0a..3b66d43ffca5 100644
  FloatBarInvertColors = 色を反転
  FloatBarInvertColorsHelper = 明るい背景向けに、明るいガラス上の暗い文字へ切り替えます。
  FloatBarOpacity = 不透明度
-@@ -1980,3 +2000,12 @@ AcknowledgementsAuthor = 作者
- AcknowledgementsAuthors = 作者
- AcknowledgementsLicense = ライセンス
- AcknowledgementsStandardText = 標準のライセンス文です。このパッケージにはライセンスファイルが含まれていません。
+@@ -2079,3 +2099,12 @@ UsageSourceVeniceWebDesc = Venice の API キーまたはトークンアカウ
+ UsageSourceVeniceCreditsDesc = 選択したブラウザセッションまたは手動の Cookie ヘッダーから Venice のサブスクリプションクレジットを読み取ります。
+ UsageSourceCommandCodeManualDesc = Cookie のソースが「手動」の場合にのみ、有効な保存済みセッションを使います。それ以外では、設定済みの Command Code API キーまたはブラウザの Cookie を使います。
+ UsageSourceCommandCodeApiDesc = 設定済みの Command Code API キーのみを使います。ブラウザの Cookie は読み取りません。
 +
 +FloatBarThirtyDayShort = 30日
 +
@@ -7514,7 +7514,7 @@ index e0bc15cceb0a..3b66d43ffca5 100644
 +FloatBarExhaustedWeekdayTime = 日付の代わりに曜日を表示
 +FloatBarExhaustedWeekdayTimeHelper = リセットが今後 1 週間以内なら、日付の代わりに月・火・水と表示します。
 diff --git a/rust/src/locale/ko-KR.ftl b/rust/src/locale/ko-KR.ftl
-index f2e2af868a9b..17882cfecc37 100644
+index eb6db498dde3..c74620e62bd9 100644
 --- a/rust/src/locale/ko-KR.ftl
 +++ b/rust/src/locale/ko-KR.ftl
 @@ -314,8 +314,8 @@ Last30DaysCostFull = 최근 30일: ${ "{:.2}" } • { "{}" } 토큰
@@ -7536,10 +7536,10 @@ index f2e2af868a9b..17882cfecc37 100644
  BannerCheckingForUpdates = 업데이트 확인 중…
  BannerUpdateAvailablePrefix = 업데이트
  BannerDownloadButton = 다운로드
-@@ -1979,3 +1980,31 @@ AcknowledgementsAuthor = 작성자
- AcknowledgementsAuthors = 작성자
- AcknowledgementsLicense = 라이선스
- AcknowledgementsStandardText = 표준 라이선스 텍스트입니다. 이 패키지에는 라이선스 파일이 없습니다.
+@@ -2078,3 +2079,31 @@ UsageSourceVeniceWebDesc = Venice API 키 또는 토큰 계정을 사용합니
+ UsageSourceVeniceCreditsDesc = 선택한 브라우저 세션이나 수동 쿠키 헤더에서 Venice 구독 크레딧을 읽습니다.
+ UsageSourceCommandCodeManualDesc = 쿠키 소스가 Manual일 때만 활성 저장 세션을 사용하며, 그 외에는 설정된 Command Code API 키 또는 브라우저 쿠키를 사용합니다.
+ UsageSourceCommandCodeApiDesc = 설정된 Command Code API 키만 사용하며, 브라우저 쿠키는 읽지 않습니다.
 +
 +FloatBarBackgroundColor = 배경색
 +FloatBarBackgroundOpacity = 배경 불투명도
@@ -7569,13 +7569,13 @@ index f2e2af868a9b..17882cfecc37 100644
 +
 +FloatBarThirtyDayShort = 30일
 diff --git a/rust/src/locale/pt-BR.ftl b/rust/src/locale/pt-BR.ftl
-index 443913e7ce08..758ddbc17f27 100644
+index 704544c21ab9..9ba7a4771f52 100644
 --- a/rust/src/locale/pt-BR.ftl
 +++ b/rust/src/locale/pt-BR.ftl
-@@ -1981,3 +1981,36 @@ AcknowledgementsAuthor = Autor
- AcknowledgementsAuthors = Autores
- AcknowledgementsLicense = Licença
- AcknowledgementsStandardText = Texto padrão da licença. O pacote não inclui arquivo de licença.
+@@ -2080,3 +2080,36 @@ UsageSourceVeniceWebDesc = Usa a chave de API ou a conta de token da Venice; as
+ UsageSourceVeniceCreditsDesc = Lê os créditos de assinatura da Venice da sessão do navegador selecionada ou do cabeçalho de cookie manual.
+ UsageSourceCommandCodeManualDesc = Usa a sessão salva ativa somente quando a origem do cookie é Manual; caso contrário, usa a chave de API do Command Code configurada ou os cookies do navegador.
+ UsageSourceCommandCodeApiDesc = Usa somente a chave de API do Command Code configurada; os cookies do navegador nunca são lidos.
 +
 +FloatBarThirtyDayShort = 30d
 +
@@ -7610,7 +7610,7 @@ index 443913e7ce08..758ddbc17f27 100644
 +FloatBarBackgroundOpacity = Opacidade do fundo
 +FloatBarResetBackground = Redefinir fundo
 diff --git a/rust/src/locale/ru-RU.ftl b/rust/src/locale/ru-RU.ftl
-index a0b1e3840cc6..14c458cb4f7e 100644
+index 90dd6e651f44..6f08750e9c5a 100644
 --- a/rust/src/locale/ru-RU.ftl
 +++ b/rust/src/locale/ru-RU.ftl
 @@ -360,8 +360,8 @@ Last30DaysCostFull = За последние 30 дней: токены ${ "{:.2
@@ -7665,10 +7665,10 @@ index a0b1e3840cc6..14c458cb4f7e 100644
  AppName = CodexBar
  SettingsWindowTitle = Настройки CodexBar
  ErrorPrefix = Ошибка:
-@@ -1980,3 +2000,12 @@ AcknowledgementsAuthor = Автор
- AcknowledgementsAuthors = Авторы
- AcknowledgementsLicense = Лицензия
- AcknowledgementsStandardText = Стандартный текст лицензии. Пакет не содержит файла лицензии.
+@@ -2079,3 +2099,12 @@ UsageSourceVeniceWebDesc = Использует API-ключ Venice или уч
+ UsageSourceVeniceCreditsDesc = Читает кредиты подписки Venice из выбранного сеанса браузера или заголовка cookie, введённого вручную.
+ UsageSourceCommandCodeManualDesc = Использует активный сохранённый сеанс, только если источник cookie — Manual; иначе используется настроенный API-ключ Command Code или cookie браузера.
+ UsageSourceCommandCodeApiDesc = Использует только настроенный API-ключ Command Code; cookie браузера никогда не читаются.
 +
 +FloatBarThirtyDayShort = 30 дней
 +
@@ -7679,7 +7679,7 @@ index a0b1e3840cc6..14c458cb4f7e 100644
 +FloatBarExhaustedWeekdayTime = Показывать день недели вместо даты
 +FloatBarExhaustedWeekdayTimeHelper = Показывать пн, вт, ср вместо даты, если сброс наступит в течение следующей недели.
 diff --git a/rust/src/locale/tests.rs b/rust/src/locale/tests.rs
-index e64f47c8f27e..6a28bc64edb9 100644
+index 1397e0bd3af9..3b4601286815 100644
 --- a/rust/src/locale/tests.rs
 +++ b/rust/src/locale/tests.rs
 @@ -1,6 +1,216 @@
@@ -7900,7 +7900,7 @@ index e64f47c8f27e..6a28bc64edb9 100644
  fn test_japanese_tray_panel_locale_values_are_translated() {
      // CUA-verified English strings that must not appear in the Japanese tray panel.
 diff --git a/rust/src/locale/tr-TR.ftl b/rust/src/locale/tr-TR.ftl
-index 20c2fa09ae81..dcf26bd00d56 100644
+index 628ed95cfc46..80ec72406c40 100644
 --- a/rust/src/locale/tr-TR.ftl
 +++ b/rust/src/locale/tr-TR.ftl
 @@ -774,6 +774,22 @@ SettingsHistoryBack = Geri
@@ -7926,10 +7926,10 @@ index 20c2fa09ae81..dcf26bd00d56 100644
  ShowAllTokenAccountsLabel = Tüm token hesaplarını göster
  ShowAllTokenAccountsHelper = Sağlayıcı menülerinde token hesaplarını daraltmak yerine tümünü listele.
  HighlightMenuCardsOnHoverLabel = Üzerine gelindiğinde menü kartlarını vurgula
-@@ -1980,3 +1996,17 @@ AcknowledgementsAuthor = Yazar
- AcknowledgementsAuthors = Yazarlar
- AcknowledgementsLicense = Lisans
- AcknowledgementsStandardText = Standart lisans metni. Paket bir lisans dosyası içermiyor.
+@@ -2079,3 +2095,17 @@ UsageSourceVeniceWebDesc = Venice API anahtarını veya token hesabını kullan
+ UsageSourceVeniceCreditsDesc = Venice abonelik kredilerini seçili tarayıcı oturumundan veya elle girilen çerez başlığından okur.
+ UsageSourceCommandCodeManualDesc = Etkin kayıtlı oturumu yalnızca çerez kaynağı Manual olduğunda kullanır; aksi halde yapılandırılmış Command Code API anahtarını veya tarayıcı çerezlerini kullanır.
+ UsageSourceCommandCodeApiDesc = Yalnızca yapılandırılmış Command Code API anahtarını kullanır; tarayıcı çerezleri asla okunmaz.
 +
 +FloatBarThirtyDayShort = 30 gün
 +
@@ -7945,13 +7945,13 @@ index 20c2fa09ae81..dcf26bd00d56 100644
 +FloatBarBackgroundOpacity = Arka plan opaklığı
 +FloatBarResetBackground = Arka planı sıfırla
 diff --git a/rust/src/locale/uk-UA.ftl b/rust/src/locale/uk-UA.ftl
-index 927e3cfa3f22..78ddfe652156 100644
+index 2cb227d664f0..855f9daa3f13 100644
 --- a/rust/src/locale/uk-UA.ftl
 +++ b/rust/src/locale/uk-UA.ftl
-@@ -1979,3 +1979,36 @@ AcknowledgementsAuthor = Автор
- AcknowledgementsAuthors = Автори
- AcknowledgementsLicense = Ліцензія
- AcknowledgementsStandardText = Стандартний текст ліцензії. Пакет не містить файлу ліцензії.
+@@ -2078,3 +2078,36 @@ UsageSourceVeniceWebDesc = Використовує API-ключ Venice або 
+ UsageSourceVeniceCreditsDesc = Читає кредити підписки Venice з вибраного сеансу браузера або вручну вказаного заголовка cookie.
+ UsageSourceCommandCodeManualDesc = Використовує активний збережений сеанс лише тоді, коли джерелом cookie є Manual; інакше використовує налаштований API-ключ Command Code або cookie браузера.
+ UsageSourceCommandCodeApiDesc = Використовує лише налаштований API-ключ Command Code; cookie браузера ніколи не читаються.
 +
 +FloatBarThirtyDayShort = 30d
 +
@@ -7986,7 +7986,7 @@ index 927e3cfa3f22..78ddfe652156 100644
 +FloatBarBackgroundOpacity = Непрозорість фону
 +FloatBarResetBackground = Скинути фон
 diff --git a/rust/src/locale/zh-CN.ftl b/rust/src/locale/zh-CN.ftl
-index 31d35984b41c..1e5b32527808 100644
+index c577ef4ff6af..b5aabb0067b2 100644
 --- a/rust/src/locale/zh-CN.ftl
 +++ b/rust/src/locale/zh-CN.ftl
 @@ -314,8 +314,8 @@ Last30DaysCostFull = 近 30 天：${ "{:.2}" } • { "{}" } tokens
@@ -8041,10 +8041,10 @@ index 31d35984b41c..1e5b32527808 100644
  AppName = CodexBar
  SettingsWindowTitle = CodexBar 设置
  ErrorPrefix = 错误：
-@@ -1980,3 +2000,12 @@ AcknowledgementsAuthor = 作者
- AcknowledgementsAuthors = 作者
- AcknowledgementsLicense = 许可证
- AcknowledgementsStandardText = 标准许可证文本。该软件包未附带许可证文件。
+@@ -2079,3 +2099,12 @@ UsageSourceVeniceWebDesc = 使用 Venice API 密钥或令牌账户；仅在选
+ UsageSourceVeniceCreditsDesc = 从所选浏览器会话或手动 Cookie 请求头读取 Venice 订阅积分。
+ UsageSourceCommandCodeManualDesc = 仅当 Cookie 来源为 Manual 时使用当前保存的会话；否则使用已配置的 Command Code API 密钥或浏览器 Cookie。
+ UsageSourceCommandCodeApiDesc = 仅使用已配置的 Command Code API 密钥；从不读取浏览器 Cookie。
 +
 +FloatBarThirtyDayShort = 30天
 +
@@ -8055,7 +8055,7 @@ index 31d35984b41c..1e5b32527808 100644
 +FloatBarExhaustedWeekdayTime = 显示星期而非日期
 +FloatBarExhaustedWeekdayTimeHelper = 重置在接下来一周内时，显示周一、周二、周三而不是日期。
 diff --git a/rust/src/locale/zh-TW.ftl b/rust/src/locale/zh-TW.ftl
-index 4ee7f8fab114..a369e7babc5c 100644
+index 82ed5898536e..98ea473a771a 100644
 --- a/rust/src/locale/zh-TW.ftl
 +++ b/rust/src/locale/zh-TW.ftl
 @@ -314,8 +314,8 @@ Last30DaysCostFull = 近 30 天：${ "{:.2}" } • { "{}" } tokens
@@ -8110,10 +8110,10 @@ index 4ee7f8fab114..a369e7babc5c 100644
  AppName = CodexBar
  SettingsWindowTitle = CodexBar 設定
  ErrorPrefix = 錯誤：
-@@ -1980,3 +2000,12 @@ AcknowledgementsAuthor = 作者
- AcknowledgementsAuthors = 作者
- AcknowledgementsLicense = 授權條款
- AcknowledgementsStandardText = 標準授權條款文字。此套件未附授權檔案。
+@@ -2079,3 +2099,12 @@ UsageSourceVeniceWebDesc = 使用 Venice API 金鑰或權杖帳戶；僅在選
+ UsageSourceVeniceCreditsDesc = 從所選瀏覽器工作階段或手動 Cookie 標頭讀取 Venice 訂閱點數。
+ UsageSourceCommandCodeManualDesc = 僅當 Cookie 來源為 Manual 時使用目前儲存的工作階段；否則使用已設定的 Command Code API 金鑰或瀏覽器 Cookie。
+ UsageSourceCommandCodeApiDesc = 僅使用已設定的 Command Code API 金鑰；從不讀取瀏覽器 Cookie。
 +
 +FloatBarThirtyDayShort = 30天
 +
@@ -8124,10 +8124,10 @@ index 4ee7f8fab114..a369e7babc5c 100644
 +FloatBarExhaustedWeekdayTime = 顯示星期而非日期
 +FloatBarExhaustedWeekdayTimeHelper = 重置落在未來一週內時，顯示週一、週二、週三而不是日期。
 diff --git a/rust/src/settings.rs b/rust/src/settings.rs
-index 09d71a3e722e..aa7086b9101a 100755
+index bd3f020b9aa4..8851f2f8af07 100755
 --- a/rust/src/settings.rs
 +++ b/rust/src/settings.rs
-@@ -466,6 +466,17 @@ pub struct Settings {
+@@ -469,6 +469,17 @@ pub struct Settings {
      #[serde(default = "default_float_bar_opacity")]
      pub float_bar_opacity: u8,
  
@@ -8145,7 +8145,7 @@ index 09d71a3e722e..aa7086b9101a 100755
      /// Floating-bar visual scale, in the inclusive range 75..=200.
      #[serde(default = "default_float_bar_scale")]
      pub float_bar_scale: u8,
-@@ -496,6 +507,30 @@ pub struct Settings {
+@@ -499,6 +510,30 @@ pub struct Settings {
      #[serde(default)]
      pub float_bar_show_reset_inline: bool,
  
@@ -8176,7 +8176,7 @@ index 09d71a3e722e..aa7086b9101a 100755
      /// When true, show local cost summaries in the floating bar.
      #[serde(default)]
      pub float_bar_show_cost: bool,
-@@ -505,8 +540,48 @@ pub struct Settings {
+@@ -513,8 +548,48 @@ pub struct Settings {
      #[serde(default)]
      pub float_bar_show_weekly: bool,
  
@@ -8227,8 +8227,8 @@ index 09d71a3e722e..aa7086b9101a 100755
      #[serde(default)]
      pub float_bar_use_provider_order: bool,
  
-@@ -697,6 +772,17 @@ fn default_float_bar_style() -> String {
-     "floating".to_string()
+@@ -709,6 +784,17 @@ fn default_spend_activity_view_mode() -> String {
+     "daily".to_string()
  }
  
 +/// Default for [`Settings::float_bar_battery_low_percent`]: disabled.
@@ -8245,7 +8245,7 @@ index 09d71a3e722e..aa7086b9101a 100755
  /// Clamp the floating-bar opacity to the supported range.
  ///
  /// Opacity values below 30% would make the bar effectively invisible, so we
-@@ -729,6 +815,39 @@ pub fn normalize_float_bar_style(value: &str) -> String {
+@@ -750,6 +836,39 @@ pub fn normalize_spend_activity_view_mode(value: &str) -> String {
      }
  }
  
@@ -8285,7 +8285,7 @@ index 09d71a3e722e..aa7086b9101a 100755
  /// Canonicalize a requested provider display order.
  ///
  /// Keeps requested provider IDs that map to a real [`ProviderId`], drops
-@@ -928,6 +1047,8 @@ impl Default for Settings {
+@@ -951,6 +1070,8 @@ impl Default for Settings {
              share_usage_with_cli: false,
              float_bar_enabled: false,
              float_bar_opacity: default_float_bar_opacity(),
@@ -8294,7 +8294,7 @@ index 09d71a3e722e..aa7086b9101a 100755
              float_bar_scale: default_float_bar_scale(),
              float_bar_orientation: default_float_bar_orientation(),
              float_bar_style: default_float_bar_style(),
-@@ -935,8 +1056,18 @@ impl Default for Settings {
+@@ -958,9 +1079,19 @@ impl Default for Settings {
              float_bar_provider_ids: Vec::new(),
              float_bar_dark_text: false,
              float_bar_show_reset_inline: false,
@@ -8302,6 +8302,7 @@ index 09d71a3e722e..aa7086b9101a 100755
 +            float_bar_exhausted_clock_time: false,
 +            float_bar_exhausted_weekday_time: false,
              float_bar_show_cost: false,
+             spend_activity_view_mode: default_spend_activity_view_mode(),
              float_bar_show_weekly: false,
 +            float_bar_battery_style: false,
 +            float_bar_battery_slots: Vec::new(),
@@ -8314,7 +8315,7 @@ index 09d71a3e722e..aa7086b9101a 100755
              promote_tray_icon: true,
              claude_daily_routines_usage_visible: true,
 diff --git a/rust/src/settings/preferences_document.rs b/rust/src/settings/preferences_document.rs
-index 3dab348d2801..4a6f772346e2 100644
+index 35fea973683f..4b522aab47b8 100644
 --- a/rust/src/settings/preferences_document.rs
 +++ b/rust/src/settings/preferences_document.rs
 @@ -147,6 +147,18 @@ const ALLOWED_PREFERENCES: &[(&str, Validator)] = &[
@@ -8336,7 +8337,7 @@ index 3dab348d2801..4a6f772346e2 100644
      ("float_bar_use_provider_order", typed::<bool>),
      ("cost_reporting_period", cost_reporting_period),
      ("cost_usage_enabled", typed::<bool>),
-@@ -250,6 +262,31 @@ fn refresh_interval_secs(value: &Value) -> bool {
+@@ -253,6 +265,31 @@ fn refresh_interval_secs(value: &Value) -> bool {
          .is_some_and(|secs| secs == 0 || (60..=86_400).contains(&secs))
  }
  
@@ -8369,7 +8370,7 @@ index 3dab348d2801..4a6f772346e2 100644
      value
          .as_f64()
 diff --git a/rust/src/settings/raw.rs b/rust/src/settings/raw.rs
-index f4ba5b96d011..9bb604031e6c 100644
+index d4a1c2f0b12b..ac77fe1a7b56 100644
 --- a/rust/src/settings/raw.rs
 +++ b/rust/src/settings/raw.rs
 @@ -346,6 +346,10 @@ pub(super) struct RawSettings {
@@ -8383,7 +8384,7 @@ index f4ba5b96d011..9bb604031e6c 100644
      #[serde(default = "default_float_bar_scale")]
      float_bar_scale: u8,
      #[serde(default = "default_float_bar_orientation")]
-@@ -361,10 +365,30 @@ pub(super) struct RawSettings {
+@@ -361,12 +365,32 @@ pub(super) struct RawSettings {
      #[serde(default)]
      float_bar_show_reset_inline: bool,
      #[serde(default)]
@@ -8394,6 +8395,8 @@ index f4ba5b96d011..9bb604031e6c 100644
 +    float_bar_exhausted_weekday_time: bool,
 +    #[serde(default)]
      float_bar_show_cost: bool,
+     #[serde(default = "default_spend_activity_view_mode")]
+     spend_activity_view_mode: String,
      #[serde(default)]
      float_bar_show_weekly: bool,
      #[serde(default)]
@@ -8414,7 +8417,7 @@ index f4ba5b96d011..9bb604031e6c 100644
      float_bar_use_provider_order: bool,
      #[serde(default = "default_true")]
      promote_tray_icon: bool,
-@@ -518,6 +542,8 @@ impl Default for RawSettings {
+@@ -520,6 +544,8 @@ impl Default for RawSettings {
              share_usage_with_cli: s.share_usage_with_cli,
              float_bar_enabled: s.float_bar_enabled,
              float_bar_opacity: s.float_bar_opacity,
@@ -8423,7 +8426,7 @@ index f4ba5b96d011..9bb604031e6c 100644
              float_bar_scale: s.float_bar_scale,
              float_bar_orientation: s.float_bar_orientation,
              float_bar_style: s.float_bar_style,
-@@ -525,8 +551,18 @@ impl Default for RawSettings {
+@@ -527,9 +553,19 @@ impl Default for RawSettings {
              float_bar_provider_ids: s.float_bar_provider_ids,
              float_bar_dark_text: s.float_bar_dark_text,
              float_bar_show_reset_inline: s.float_bar_show_reset_inline,
@@ -8431,6 +8434,7 @@ index f4ba5b96d011..9bb604031e6c 100644
 +            float_bar_exhausted_clock_time: s.float_bar_exhausted_clock_time,
 +            float_bar_exhausted_weekday_time: s.float_bar_exhausted_weekday_time,
              float_bar_show_cost: s.float_bar_show_cost,
+             spend_activity_view_mode: s.spend_activity_view_mode,
              float_bar_show_weekly: s.float_bar_show_weekly,
 +            float_bar_battery_style: s.float_bar_battery_style,
 +            float_bar_battery_slots: s.float_bar_battery_slots,
@@ -8442,7 +8446,7 @@ index f4ba5b96d011..9bb604031e6c 100644
              float_bar_use_provider_order: s.float_bar_use_provider_order,
              promote_tray_icon: s.promote_tray_icon,
              claude_daily_routines_usage_visible: s.claude_daily_routines_usage_visible,
-@@ -891,6 +927,12 @@ impl From<RawSettings> for Settings {
+@@ -894,6 +930,12 @@ impl From<RawSettings> for Settings {
              share_usage_with_cli: raw.share_usage_with_cli,
              float_bar_enabled: raw.float_bar_enabled,
              float_bar_opacity: clamp_float_bar_opacity(raw.float_bar_opacity),
@@ -8455,7 +8459,7 @@ index f4ba5b96d011..9bb604031e6c 100644
              float_bar_scale: clamp_float_bar_scale(raw.float_bar_scale),
              float_bar_orientation: normalize_float_bar_orientation(&raw.float_bar_orientation),
              float_bar_style: normalize_float_bar_style(&raw.float_bar_style),
-@@ -898,8 +940,20 @@ impl From<RawSettings> for Settings {
+@@ -901,11 +943,23 @@ impl From<RawSettings> for Settings {
              float_bar_provider_ids: canonicalize_provider_id_list(raw.float_bar_provider_ids),
              float_bar_dark_text: raw.float_bar_dark_text,
              float_bar_show_reset_inline: raw.float_bar_show_reset_inline,
@@ -8463,6 +8467,9 @@ index f4ba5b96d011..9bb604031e6c 100644
 +            float_bar_exhausted_clock_time: raw.float_bar_exhausted_clock_time,
 +            float_bar_exhausted_weekday_time: raw.float_bar_exhausted_weekday_time,
              float_bar_show_cost: raw.float_bar_show_cost,
+             spend_activity_view_mode: normalize_spend_activity_view_mode(
+                 &raw.spend_activity_view_mode,
+             ),
              float_bar_show_weekly: raw.float_bar_show_weekly,
 +            float_bar_battery_style: raw.float_bar_battery_style,
 +            float_bar_battery_slots: raw.float_bar_battery_slots,
@@ -8477,7 +8484,7 @@ index f4ba5b96d011..9bb604031e6c 100644
              promote_tray_icon: raw.promote_tray_icon,
              claude_daily_routines_usage_visible: raw.claude_daily_routines_usage_visible,
 diff --git a/rust/src/settings/tests.rs b/rust/src/settings/tests.rs
-index c2ce27d37fbe..4f2baedeafe0 100644
+index 4af2c350f2b0..a5ee3b9ba137 100644
 --- a/rust/src/settings/tests.rs
 +++ b/rust/src/settings/tests.rs
 @@ -36,6 +36,12 @@ fn test_settings_default() {

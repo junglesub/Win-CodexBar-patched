@@ -6,12 +6,64 @@ Subject: [PATCH] Keep tests and lints green on the fork's toolchain
 Clippy fixes in the JetBrains, Grok and Claude reset parsers, and the
 Windows-only Codex desktop restart test dropped as flaky.
 ---
- rust/src/codex_accounts/codex_desktop.rs    | 170 --------------------
- rust/src/providers/claude/cli_reset.rs      |  14 +-
- rust/src/providers/grok/accounts/refresh.rs |   3 +-
- rust/src/providers/jetbrains/quota.rs       |   2 +-
+ .../claude/src/providers/claude/cli_reset.rs  |  14 +-
+ .../g03/src/providers/jetbrains/quota.rs      |   2 +-
+ .../src/providers/grok/accounts/refresh.rs    |   3 +-
+ rust/src/codex_accounts/codex_desktop.rs      | 170 ------------------
  4 files changed, 6 insertions(+), 183 deletions(-)
 
+diff --git a/rust/provider-groups/claude/src/providers/claude/cli_reset.rs b/rust/provider-groups/claude/src/providers/claude/cli_reset.rs
+index 76f4af822b11..5e8455d031fc 100644
+--- a/rust/provider-groups/claude/src/providers/claude/cli_reset.rs
++++ b/rust/provider-groups/claude/src/providers/claude/cli_reset.rs
+@@ -292,16 +292,10 @@ fn parse_claude_hour(
+         return None;
+     }
+     match meridiem.map(str::to_ascii_lowercase).as_deref() {
+-        Some("am") if (1..=12).contains(&hour) => {
+-            if hour == 12 {
+-                hour = 0;
+-            }
+-        }
+-        Some("pm") if (1..=12).contains(&hour) => {
+-            if hour != 12 {
+-                hour += 12;
+-            }
+-        }
++        Some("am") if hour == 12 => hour = 0,
++        Some("am") if (1..12).contains(&hour) => {}
++        Some("pm") if hour == 12 => {}
++        Some("pm") if (1..12).contains(&hour) => hour += 12,
+         Some(_) => return None,
+         None if hour > 23 => return None,
+         None => {}
+diff --git a/rust/provider-groups/g03/src/providers/jetbrains/quota.rs b/rust/provider-groups/g03/src/providers/jetbrains/quota.rs
+index d1a5734e5460..b7e24b8bf030 100644
+--- a/rust/provider-groups/g03/src/providers/jetbrains/quota.rs
++++ b/rust/provider-groups/g03/src/providers/jetbrains/quota.rs
+@@ -21,7 +21,7 @@ impl QuotaInfo {
+     /// Monthly used percentage, clamped to 0-100. Zero when the maximum is not
+     /// a positive finite number, so a broken record never shows false usage.
+     pub fn used_percent(&self) -> f64 {
+-        if !(self.maximum.is_finite() && self.maximum > 0.0) || !self.used.is_finite() {
++        if !(self.maximum.is_finite() && self.maximum > 0.0 && self.used.is_finite()) {
+             return 0.0;
+         }
+         ((self.used / self.maximum) * 100.0).clamp(0.0, 100.0)
+diff --git a/rust/providers/src/providers/grok/accounts/refresh.rs b/rust/providers/src/providers/grok/accounts/refresh.rs
+index 8982c6ea81ee..92f6f5f12135 100644
+--- a/rust/providers/src/providers/grok/accounts/refresh.rs
++++ b/rust/providers/src/providers/grok/accounts/refresh.rs
+@@ -59,8 +59,7 @@ impl AccountManager {
+         };
+         let expires = text_field(entry.value(), "expires_at")
+             .and_then(|value| DateTime::parse_from_rfc3339(&value).ok());
+-        if !force && !expires.is_some_and(|date| date <= Utc::now() + chrono::Duration::seconds(60))
+-        {
++        if !force && expires.is_none_or(|date| date > Utc::now() + chrono::Duration::seconds(60)) {
+             return Ok(text);
+         }
+         let refresh = text_field(entry.value(), "refresh_token")
 diff --git a/rust/src/codex_accounts/codex_desktop.rs b/rust/src/codex_accounts/codex_desktop.rs
 index e4a0527b67c1..69b3de23380a 100644
 --- a/rust/src/codex_accounts/codex_desktop.rs
@@ -193,55 +245,3 @@ index e4a0527b67c1..69b3de23380a 100644
      #[test]
      fn build_restart_script_includes_restart_flow() {
          let script = build_restart_script(1.25, None, None, None);
-diff --git a/rust/src/providers/claude/cli_reset.rs b/rust/src/providers/claude/cli_reset.rs
-index cee5f7317a2b..9048738209a8 100644
---- a/rust/src/providers/claude/cli_reset.rs
-+++ b/rust/src/providers/claude/cli_reset.rs
-@@ -292,16 +292,10 @@ fn parse_claude_hour(
-         return None;
-     }
-     match meridiem.map(str::to_ascii_lowercase).as_deref() {
--        Some("am") if (1..=12).contains(&hour) => {
--            if hour == 12 {
--                hour = 0;
--            }
--        }
--        Some("pm") if (1..=12).contains(&hour) => {
--            if hour != 12 {
--                hour += 12;
--            }
--        }
-+        Some("am") if hour == 12 => hour = 0,
-+        Some("am") if (1..12).contains(&hour) => {}
-+        Some("pm") if hour == 12 => {}
-+        Some("pm") if (1..12).contains(&hour) => hour += 12,
-         Some(_) => return None,
-         None if hour > 23 => return None,
-         None => {}
-diff --git a/rust/src/providers/grok/accounts/refresh.rs b/rust/src/providers/grok/accounts/refresh.rs
-index 8982c6ea81ee..92f6f5f12135 100644
---- a/rust/src/providers/grok/accounts/refresh.rs
-+++ b/rust/src/providers/grok/accounts/refresh.rs
-@@ -59,8 +59,7 @@ impl AccountManager {
-         };
-         let expires = text_field(entry.value(), "expires_at")
-             .and_then(|value| DateTime::parse_from_rfc3339(&value).ok());
--        if !force && !expires.is_some_and(|date| date <= Utc::now() + chrono::Duration::seconds(60))
--        {
-+        if !force && expires.is_none_or(|date| date > Utc::now() + chrono::Duration::seconds(60)) {
-             return Ok(text);
-         }
-         let refresh = text_field(entry.value(), "refresh_token")
-diff --git a/rust/src/providers/jetbrains/quota.rs b/rust/src/providers/jetbrains/quota.rs
-index d1a5734e5460..b7e24b8bf030 100644
---- a/rust/src/providers/jetbrains/quota.rs
-+++ b/rust/src/providers/jetbrains/quota.rs
-@@ -21,7 +21,7 @@ impl QuotaInfo {
-     /// Monthly used percentage, clamped to 0-100. Zero when the maximum is not
-     /// a positive finite number, so a broken record never shows false usage.
-     pub fn used_percent(&self) -> f64 {
--        if !(self.maximum.is_finite() && self.maximum > 0.0) || !self.used.is_finite() {
-+        if !(self.maximum.is_finite() && self.maximum > 0.0 && self.used.is_finite()) {
-             return 0.0;
-         }
-         ((self.used / self.maximum) * 100.0).clamp(0.0, 100.0)
