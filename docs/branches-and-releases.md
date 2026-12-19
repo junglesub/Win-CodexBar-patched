@@ -94,6 +94,8 @@ Rules for the fix:
   upstream's release/SignPath/CircleCI workflow assertions (the fork deletes
   those files). `local-check.ps1` keeps upstream's forward slashes and the
   frontend-check-scope test, without the deleted interaction-guard test.
+- 9001 adds `mockito` back to `codexbar-base`'s dev-dependencies: upstream
+  dropped it in the crate split, and the fork's updater tests use it.
 
 ### Where docs go
 

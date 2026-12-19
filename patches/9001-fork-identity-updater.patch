@@ -9,6 +9,7 @@ Keep the build SHA, fork version checks, installer metadata and upstream credit.
  .github/workflows/pr-check.yml                |  49 +-
  .gitignore                                    |   4 +
  AGENTS.md                                     |   9 +
+ Cargo.lock                                    |   1 +
  README.md                                     | 365 ++++-------
  apps/desktop-tauri/src-tauri/build.rs         |   8 +
  .../src-tauri/src/commands/system.rs          |   8 +-
@@ -20,7 +21,7 @@ Keep the build SHA, fork version checks, installer metadata and upstream credit.
  docs/PRIVACY.md                               |  56 +-
  docs/WSL.md                                   |   2 +-
  rust/CHANGELOG.md                             |   2 +-
- rust/Cargo.toml                               |   2 +-
+ rust/Cargo.toml                               |   3 +-
  rust/README.md                                |  11 +-
  rust/installer/codexbar.iss                   |   8 +-
  rust/src/locale/en-US.ftl                     |   2 +-
@@ -42,7 +43,7 @@ Keep the build SHA, fork version checks, installer metadata and upstream credit.
  scripts/release-pipeline-common.ps1           |   4 +-
  scripts/release-pipeline.tests.ps1            |  58 +-
  scripts/windows-release-build.ps1             |  14 +-
- 37 files changed, 965 insertions(+), 917 deletions(-)
+ 38 files changed, 967 insertions(+), 917 deletions(-)
 
 diff --git a/.coderabbit.yaml b/.coderabbit.yaml
 index 9ec277be3d1b..1689cffcd634 100644
@@ -376,6 +377,18 @@ index aa956cd59fa4..4ebd95f429ee 100755
  ## How to use this file
  
  - Read the code before you rely on memory or on a doc. The sources of truth are `apps/desktop-tauri`, `rust/src` and `rust/app/src`. When a doc and the code disagree, the code wins; fix the doc.
+diff --git a/Cargo.lock b/Cargo.lock
+index 24a00caa989d..4374430eb485 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -706,6 +706,7 @@ dependencies = [
+  "futures",
+  "iana-time-zone",
+  "image",
++ "mockito",
+  "portable-pty",
+  "proptest",
+  "regex-lite",
 diff --git a/README.md b/README.md
 index d0028c49d650..997e54148c9e 100755
 --- a/README.md
@@ -1268,7 +1281,7 @@ index 3701e1ed1a8b..ac18ed072236 100755
  [1.2.9]: https://github.com/Finesssee/Win-CodexBar/compare/v1.2.8...v1.2.9
  [1.2.8]: https://github.com/Finesssee/Win-CodexBar/compare/v1.2.7...v1.2.8
 diff --git a/rust/Cargo.toml b/rust/Cargo.toml
-index c91bb606336e..c596d3c54ecc 100755
+index c91bb606336e..0bad5223234c 100755
 --- a/rust/Cargo.toml
 +++ b/rust/Cargo.toml
 @@ -5,7 +5,7 @@ edition = "2024"
@@ -1280,6 +1293,14 @@ index c91bb606336e..c596d3c54ecc 100755
  keywords = ["ai", "usage", "monitoring", "claude", "codex"]
  categories = ["command-line-utilities"]
  
+@@ -119,6 +119,7 @@ winreg = "0.55"
+ [dev-dependencies]
+ tempfile = "3"
+ proptest = { version = "1.12", default-features = false, features = ["std"] }
++mockito = "1.4"
+ 
+ [lints]
+ workspace = true
 diff --git a/rust/README.md b/rust/README.md
 index b0522079f6fd..0f1f9195efc1 100755
 --- a/rust/README.md
