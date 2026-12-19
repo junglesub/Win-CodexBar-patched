@@ -73,8 +73,10 @@ jobs:
       - name: Rust tests
         working-directory: tree
         run: |
-          cargo test -p codexbar --no-fail-fast -- $LINUX_KNOWN_FAILURES
-          cargo test -p codexbar-desktop-tauri --no-fail-fast -- $LINUX_KNOWN_FAILURES
+          # Every workspace member: upstream split the providers into their own
+          # crates (codexbar-base, codexbar-providers, provider-groups/*,
+          # provider-kit), and the fork's patches change code in them.
+          cargo test --workspace --no-fail-fast -- $LINUX_KNOWN_FAILURES
 
       - name: Generated bindings are current
         working-directory: tree
