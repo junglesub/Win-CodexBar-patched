@@ -45,7 +45,8 @@ While the PR is open, later runs replace it with the newer upstream. A run
 never overwrites the branch once someone else pushed to it.
 
 `fork-check.yml` runs on the PR: the patches must apply, and the fork tree
-must pass the Linux Rust tests, the bindings check, `tsc` and `vitest`.
+must pass the Linux Rust tests of every workspace crate, the bindings check,
+`tsc` and `vitest`.
 Merging the PR releases (below).
 
 ### Resolve a conflict
