@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: junglesub <junglesubmarine@gmail.com>
+Date: Thu, 17 Dec 2026 21:15:14 +0900
+Subject: [PATCH] Show informational balance text in Float Bar pills
+
+---
+ apps/desktop-tauri/src/floatbar/FloatBar.tsx | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/apps/desktop-tauri/src/floatbar/FloatBar.tsx b/apps/desktop-tauri/src/floatbar/FloatBar.tsx
+index afec1d7a6c2f..3916f95163ff 100644
+--- a/apps/desktop-tauri/src/floatbar/FloatBar.tsx
++++ b/apps/desktop-tauri/src/floatbar/FloatBar.tsx
+@@ -717,11 +717,20 @@ function ProviderPill({
+   let pillDetail: string;
+   const fallbackLabel =
+     hasError || !fallback ? "" : (fallback.providerLabel ?? t(fallback.labelKey));
++  const balanceText =
++    !hasError &&
++    presentCadences.length === 0 &&
++    !fallback &&
++    provider.primary?.isInformational
++      ? provider.primary.resetDescription?.trim() || null
++      : null;
+   if (provider.error) {
+     pillDetail = `${provider.displayName}: ${provider.error}`;
+   } else if (fallback) {
+     const used = shownPercent(fallback.window.usedPercent);
+     pillDetail = `${provider.displayName}: ${fallbackLabel}: ${used}% ${usedSuffix}${resetFallback ? `\n${resetFallback}` : ""}`;
++  } else if (balanceText) {
++    pillDetail = `${provider.displayName}: ${balanceText}`;
+   } else {
+     pillDetail = `${provider.displayName}: ${slotDetails.join("\n")}`;
+   }
+@@ -822,6 +831,10 @@ function ProviderPill({
+             showRemaining={showRemaining}
+             remainingSuffix={remainingSuffix}
+           />
++        ) : balanceText ? (
++          <span className="floatbar__metric" data-tauri-drag-region>
++            {balanceText}
++          </span>
+         ) : (
+           presentCadences.map((cadence, index) => (
+             <Fragment key={cadence}>

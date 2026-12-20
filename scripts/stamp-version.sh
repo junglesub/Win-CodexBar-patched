@@ -27,13 +27,14 @@ base=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\)"$/\1/p' rust/Cargo.toml 
 [[ -n $base ]] || { echo "no X.Y.Z version in rust/Cargo.toml" >&2; exit 1; }
 version="$base+patched.$revision${test_id:+.test.$test_id}"
 
-# Cargo.toml of both workspace members: the first `version =` line is the
-# package's own.
-for manifest in rust/Cargo.toml apps/desktop-tauri/src-tauri/Cargo.toml; do
+# Cargo.toml of the crates that report the version: codexbar-base (updater),
+# codexbar (CLI, and the version windows-release-build.ps1 names the files by)
+# and the desktop app. The first `version =` line is the package's own.
+for manifest in rust/Cargo.toml rust/app/Cargo.toml apps/desktop-tauri/src-tauri/Cargo.toml; do
   sed -i "0,/^version = \"$base\"\$/s//version = \"$version\"/" "$manifest"
 done
-# Cargo.lock entries of the two workspace members.
-for crate in codexbar codexbar-desktop-tauri; do
+# Cargo.lock entries of the same crates.
+for crate in codexbar-base codexbar codexbar-desktop-tauri; do
   sed -i "/^name = \"$crate\"\$/{n;s/^version = \"$base\"\$/version = \"$version\"/}" Cargo.lock
 done
 # Tauri config and the desktop package.
@@ -42,9 +43,9 @@ for json in apps/desktop-tauri/src-tauri/tauri.conf.json apps/desktop-tauri/pack
 done
 
 changed=$(git diff --numstat | awk '{ n += $1 } END { print n + 0 }')
-if [[ $changed -ne 6 ]]; then
+if [[ $changed -ne 8 ]]; then
   git diff --stat >&2
-  echo "expected 6 version lines in 5 files, changed $changed" >&2
+  echo "expected 8 version lines in 6 files, changed $changed" >&2
   exit 1
 fi
 

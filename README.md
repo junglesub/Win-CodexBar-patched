@@ -43,6 +43,9 @@ Current upstream base: see `fork/upstream-base`.
 | `0103-antigravity-local-only` | Remote OAuth compiled out, `agy` CLI usage, keep last good snapshot | no (policy) |
 | `0104-usage-pace-lanes` | Elapsed/reset times, per-lane pace for the Float Bar, hidden Codex Spark rows | parts, later |
 | `0105-float-bar` | Three-slot used-quota strip and Float Bar options | options maybe (opt-in redesign) |
+| `0106-tokenharbor-provider` | Token Harbor weekly Pass and free-model allowance provider (API key or browser cookies) | no (fork provider) |
+| `0107-deploy-portal-provider` | Deploy Portal (`portal.deploy.com`) remaining credits provider (browser cookies) | no (fork provider) |
+| `0108-floatbar-balance-text` | Show informational balance text (e.g. `$1.23`) in Float Bar pills for balance-only providers | no (fork feature) |
 | `9001-fork-identity-updater` | Updater that follows this fork's latest release, URLs, installer metadata, release scripts, the fork's README, AGENTS "This fork" section, privacy and clone instructions | no |
 
 The 00NN patches are the format-patch output of their PR branches, so the

@@ -164,7 +164,8 @@ and pnpm/action-setup ahead of runner defaults.
    version onto it: upstream's app version plus `+patched.N`, where `N` is one
    above the highest `vX.Y.Z+patched.N` tag of that upstream version
    (`0.70.0+patched.1`, `0.70.0+patched.2`, ...; a new upstream version starts
-   at 1 again). The version goes into both `Cargo.toml` files, `Cargo.lock`,
+   at 1 again). The version goes into the base, app and desktop
+   `Cargo.toml` files, `Cargo.lock`,
    `tauri.conf.json` and `package.json`, so About, `codexbar --version`, the
    installer and Windows' app list all show it. The tree is pushed as tag
    `fork-build/<upstream>-<main>-patched.N` for the build job; the run deletes
