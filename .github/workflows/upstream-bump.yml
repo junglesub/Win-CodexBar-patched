@@ -84,7 +84,8 @@ jobs:
           case $status in 0|2|3) ;; *) exit "$status" ;; esac
 
       - name: Push the bump branch and open or update its pull request
-        if: steps.bump.outputs.status == '0' || steps.bump.outputs.status == '2'
+        # A skipped bump step has no status, and Actions treats null == '0' as true.
+        if: steps.guard.outputs.skip != 'true' && (steps.bump.outputs.status == '0' || steps.bump.outputs.status == '2')
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           STATUS: ${{ steps.bump.outputs.status }}
