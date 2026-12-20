@@ -1,0 +1,647 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: junglesub <junglesubmarine@gmail.com>
+Date: Thu, 17 Dec 2026 19:43:35 +0900
+Subject: [PATCH] Add Deploy Portal remaining credits provider
+
+---
+ .../src/components/providers/providerIcons.ts |   4 +
+ .../desktop-tauri/src/test/providerCatalog.ts |   1 +
+ .../src/providers/deployportal/mod.rs         | 404 ++++++++++++++++++
+ rust/providers/src/providers/dispatch.rs      |   5 +-
+ rust/providers/src/providers/mod.rs           |   2 +
+ .../providers/provider_registry_snapshot.txt  |   4 +
+ rust/src/core/provider/id.rs                  |  14 +-
+ rust/src/core/provider/pace_dispatch.rs       |   6 +-
+ rust/src/core/provider/spec.rs                |  13 +-
+ rust/src/core/token_accounts.rs               |   3 +-
+ 10 files changed, 447 insertions(+), 9 deletions(-)
+ create mode 100644 rust/providers/src/providers/deployportal/mod.rs
+
+diff --git a/apps/desktop-tauri/src/components/providers/providerIcons.ts b/apps/desktop-tauri/src/components/providers/providerIcons.ts
+index 12a33a7e6f23..31f3ac051867 100644
+--- a/apps/desktop-tauri/src/components/providers/providerIcons.ts
++++ b/apps/desktop-tauri/src/components/providers/providerIcons.ts
+@@ -264,6 +264,7 @@ export const PROVIDER_ICON_REGISTRY: Record<string, ProviderIcon> = {
+   tripo:       { id: "tripo",       brandColor: "#F8CF00", fallbackLetter: "T", svgPath: RAW.tripo },
+   opendesign: { id: "opendesign", brandColor: "#202020", fallbackLetter: "O", svgPath: RAW.opendesign, barColor: "label" },
+   tokenharbor: { id: "tokenharbor", brandColor: "#0EA5E9", fallbackLetter: "T" },
++  deployportal: { id: "deployportal", brandColor: "#2563EB", fallbackLetter: "D" },
+   pi:          { id: "pi",          brandColor: "#4d9abf", fallbackLetter: "P", svgPath: RAW.pi },
+   codebuff:    { id: "codebuff",    brandColor: "#00ff95", fallbackLetter: "B", svgPath: RAW.codebuff },
+   coderabbit:  { id: "coderabbit",  brandColor: "#ff5c35", fallbackLetter: "C", svgPath: RAW.coderabbit },
+@@ -456,6 +457,9 @@ const ALIASES: Record<string, string> = {
+   "google-developer": "googledeveloper",
+   "token-harbor": "tokenharbor",
+   "token harbor": "tokenharbor",
++  "deploy-portal": "deployportal",
++  "deploy portal": "deployportal",
++  "deploy": "deployportal",
+   "chutes ai": "chutes",
+   "chutes-ai": "chutes",
+   "lite llm": "litellm",
+diff --git a/apps/desktop-tauri/src/test/providerCatalog.ts b/apps/desktop-tauri/src/test/providerCatalog.ts
+index 684058ee49cc..1d80f394b623 100644
+--- a/apps/desktop-tauri/src/test/providerCatalog.ts
++++ b/apps/desktop-tauri/src/test/providerCatalog.ts
+@@ -118,4 +118,5 @@ export const TEST_PROVIDER_CATALOG: Array<[string, string]> = [
+   ["tripo", "Tripo"],
+   ["opendesign", "OpenDesign"],
+   ["tokenharbor", "Token Harbor"],
++  ["deployportal", "Deploy Portal"],
+ ];
+diff --git a/rust/providers/src/providers/deployportal/mod.rs b/rust/providers/src/providers/deployportal/mod.rs
+new file mode 100644
+index 000000000000..ddaee3a227c2
+--- /dev/null
++++ b/rust/providers/src/providers/deployportal/mod.rs
+@@ -0,0 +1,404 @@
++//! Deploy Portal (`portal.deploy.com`) remaining credits provider.
++//!
++//! Browser-session (cookie) provider for `https://ajax-portal.deploy.com`:
++//! - `GET /api/profile` gives the default/personal organization ID and email
++//!   (falling back to `GET /api/organization` if profile omits org IDs).
++//! - `GET /api/organization/{id}/balance` gives the remaining credit balance
++//!   in USD (`data.billing_info.balance`).
++
++use async_trait::async_trait;
++use reqwest::{
++    Client, StatusCode,
++    header::{ACCEPT, COOKIE, ORIGIN, REFERER},
++};
++use serde_json::Value;
++use std::time::Duration;
++
++use crate::browser::cookies::CookieRequestScope;
++use crate::browser::session_scan::{BrowserCookieStore, SystemCookieStore};
++use crate::core::{
++    FetchContext, ManualEmptyCookiePolicy, Provider, ProviderDisplayDetail, ProviderError,
++    ProviderFetchResult, ProviderId, RateWindow, SourceMode, UsageSnapshot,
++};
++use crate::providers::{
++    BoundedBodyError, browser_cookie_request_sessions_from, format, normalize_cookie_header,
++    read_bounded_response,
++};
++
++const DEFAULT_BASE_URL: &str = "https://ajax-portal.deploy.com";
++const PORTAL_ORIGIN: &str = "https://portal.deploy.com";
++const COOKIE_SCOPE: CookieRequestScope = CookieRequestScope {
++    scan_domain: "deploy.com",
++    host: "ajax-portal.deploy.com",
++};
++const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
++const MAX_RESPONSE_BYTES: usize = 256 * 1024;
++const SECTION: &str = "Balance";
++
++const SIGN_IN_URL: &str = "https://portal.deploy.com";
++const MISSING_CREDENTIAL: &str = "Sign in to portal.deploy.com, then refresh CodexBar.";
++const RATE_LIMITED: &str = "Deploy Portal is rate limiting requests. Try again later.";
++const REQUEST_FAILED: &str = "Deploy Portal request failed. Try again later.";
++const FORMAT_CHANGED: &str = "Deploy Portal balance response format changed.";
++
++#[derive(Debug, Clone, PartialEq, Eq)]
++struct Profile {
++    org_id: Option<u64>,
++    email: Option<String>,
++}
++
++#[derive(Debug, Clone, PartialEq)]
++struct Balance {
++    amount_usd: f64,
++    payment_model: Option<String>,
++}
++
++pub struct DeployPortalProvider {
++    client: Client,
++    base_url: String,
++}
++
++impl DeployPortalProvider {
++    pub fn new() -> Self {
++        Self::with_base_url(DEFAULT_BASE_URL)
++    }
++
++    fn with_base_url(base_url: impl Into<String>) -> Self {
++        let client = crate::core::credentialed_http_client_builder()
++            .timeout(REQUEST_TIMEOUT)
++            .build()
++            .expect("Deploy Portal HTTP client configuration is valid");
++        Self {
++            client,
++            base_url: base_url.into().trim_end_matches('/').to_owned(),
++        }
++    }
++
++    async fn fetch_web<S: BrowserCookieStore>(
++        &self,
++        ctx: &FetchContext,
++        store: S,
++    ) -> Result<ProviderFetchResult, ProviderError> {
++        let timeout = Duration::from_secs(ctx.web_timeout.max(1)).min(REQUEST_TIMEOUT);
++        if let Some(raw) = ctx.manual_cookie_header.as_deref() {
++            let cookie = normalize_cookie_header(raw).ok_or_else(missing_credential)?;
++            return self.fetch_with_cookie(&cookie, timeout).await;
++        }
++        if ctx.manual_cookie_missing {
++            return Err(missing_credential());
++        }
++
++        let mut sessions = browser_cookie_request_sessions_from(store, ctx, COOKIE_SCOPE);
++        let mut rejected = false;
++        for header in sessions.by_ref() {
++            let Some(cookie) = normalize_cookie_header(&header) else {
++                continue;
++            };
++            match self.fetch_with_cookie(&cookie, timeout).await {
++                Err(ProviderError::AuthRequired) => rejected = true,
++                result => return result,
++            }
++        }
++        if rejected {
++            return Err(missing_credential());
++        }
++        match sessions.exhaustion_error() {
++            ProviderError::NoCookies => Err(missing_credential()),
++            error => Err(error),
++        }
++    }
++
++    async fn fetch_with_cookie(
++        &self,
++        cookie: &str,
++        timeout: Duration,
++    ) -> Result<ProviderFetchResult, ProviderError> {
++        let profile_body = self
++            .get_json(&format!("{}/api/profile", self.base_url), cookie, timeout)
++            .await?;
++        let profile = parse_profile(&profile_body)?;
++
++        let org_id = match profile.org_id {
++            Some(id) => id,
++            None => {
++                let orgs_body = self
++                    .get_json(
++                        &format!("{}/api/organization", self.base_url),
++                        cookie,
++                        timeout,
++                    )
++                    .await?;
++                parse_default_org_id(&orgs_body)?
++            }
++        };
++
++        let balance_body = self
++            .get_json(
++                &format!("{}/api/organization/{org_id}/balance", self.base_url),
++                cookie,
++                timeout,
++            )
++            .await?;
++        let balance = parse_balance(&balance_body)?;
++        Ok(build_result(org_id, &profile, &balance))
++    }
++
++    async fn get_json(
++        &self,
++        url: &str,
++        cookie: &str,
++        timeout: Duration,
++    ) -> Result<Value, ProviderError> {
++        let response = self
++            .client
++            .get(url)
++            .timeout(timeout)
++            .header(COOKIE, cookie)
++            .header(ACCEPT, "application/json")
++            .header(ORIGIN, PORTAL_ORIGIN)
++            .header(REFERER, format!("{PORTAL_ORIGIN}/"))
++            .send()
++            .await?;
++        let status = response.status();
++        if status == StatusCode::UNAUTHORIZED || status == StatusCode::FORBIDDEN {
++            return Err(ProviderError::AuthRequired);
++        }
++        if status == StatusCode::TOO_MANY_REQUESTS {
++            return Err(ProviderError::Other(RATE_LIMITED.into()));
++        }
++        if status != StatusCode::OK {
++            return Err(ProviderError::Other(REQUEST_FAILED.into()));
++        }
++        let bytes = read_bounded_response(response, MAX_RESPONSE_BYTES)
++            .await
++            .map_err(|error| match error {
++                BoundedBodyError::Read(err) => ProviderError::Network(err),
++                BoundedBodyError::TooLarge => format_changed(),
++            })?;
++        serde_json::from_slice(&bytes).map_err(|_| format_changed())
++    }
++}
++
++impl Default for DeployPortalProvider {
++    fn default() -> Self {
++        Self::new()
++    }
++}
++
++#[async_trait]
++impl Provider for DeployPortalProvider {
++    fn id(&self) -> ProviderId {
++        ProviderId::DeployPortal
++    }
++
++    async fn fetch_usage(&self, ctx: &FetchContext) -> Result<ProviderFetchResult, ProviderError> {
++        match ctx.source_mode {
++            SourceMode::Auto | SourceMode::Web => self.fetch_web(ctx, SystemCookieStore).await,
++            SourceMode::Cli | SourceMode::OAuth => {
++                Err(ProviderError::UnsupportedSource(ctx.source_mode))
++            }
++        }
++    }
++
++    fn available_sources(&self) -> Vec<SourceMode> {
++        vec![SourceMode::Auto, SourceMode::Web]
++    }
++
++    fn cookie_source_scopes_session_only(&self) -> bool {
++        true
++    }
++
++    fn owns_browser_cookie_resolution(&self) -> bool {
++        true
++    }
++
++    fn cookie_request_scope(&self) -> Option<CookieRequestScope> {
++        Some(COOKIE_SCOPE)
++    }
++
++    fn manual_empty_cookie_policy(&self) -> ManualEmptyCookiePolicy {
++        ManualEmptyCookiePolicy::FailClosedWeb
++    }
++}
++
++fn parse_profile(body: &Value) -> Result<Profile, ProviderError> {
++    let data = body
++        .get("data")
++        .and_then(Value::as_object)
++        .ok_or_else(format_changed)?;
++    let org_id = data
++        .get("default_organization")
++        .and_then(|v| v.get("organization_id"))
++        .and_then(Value::as_u64)
++        .or_else(|| {
++            data.get("personal_organization")
++                .and_then(|v| v.get("organization_id"))
++                .and_then(Value::as_u64)
++        });
++    let email = data
++        .get("email")
++        .and_then(Value::as_str)
++        .map(str::trim)
++        .filter(|s| !s.is_empty())
++        .map(str::to_string);
++    Ok(Profile { org_id, email })
++}
++
++fn parse_default_org_id(body: &Value) -> Result<u64, ProviderError> {
++    let results = body
++        .get("data")
++        .and_then(|v| v.get("results"))
++        .and_then(Value::as_array)
++        .ok_or_else(format_changed)?;
++    results
++        .iter()
++        .find(|org| org.get("default").and_then(Value::as_bool) == Some(true))
++        .or_else(|| results.first())
++        .and_then(|org| org.get("id"))
++        .and_then(Value::as_u64)
++        .ok_or_else(format_changed)
++}
++
++fn parse_balance(body: &Value) -> Result<Balance, ProviderError> {
++    let data = body
++        .get("data")
++        .and_then(Value::as_object)
++        .ok_or_else(format_changed)?;
++    let raw_balance = data
++        .get("billing_info")
++        .and_then(|v| v.get("balance"))
++        .ok_or_else(format_changed)?;
++    let amount_usd = match raw_balance {
++        Value::Number(n) => n.as_f64(),
++        Value::String(s) => s.trim().parse::<f64>().ok(),
++        _ => None,
++    }
++    .filter(|v| v.is_finite())
++    .ok_or_else(format_changed)?;
++
++    let payment_model = data
++        .get("payment_model")
++        .and_then(Value::as_str)
++        .map(str::trim)
++        .filter(|s| !s.is_empty())
++        .map(str::to_string);
++
++    Ok(Balance {
++        amount_usd,
++        payment_model,
++    })
++}
++
++fn build_result(org_id: u64, profile: &Profile, balance: &Balance) -> ProviderFetchResult {
++    let formatted = format::usd(balance.amount_usd);
++    let primary = RateWindow::informational(formatted.clone())
++        .hidden_on_card()
++        .with_description_as_detail();
++    let login_method = match balance.payment_model.as_deref() {
++        Some("credits") | None => "Credits",
++        Some(other) => other,
++    };
++    let mut usage = UsageSnapshot::new(primary).with_login_method(login_method);
++    if let Some(email) = profile.email.clone() {
++        usage = usage.with_email(email);
++    }
++    let mut rows = Vec::new();
++    if let Some(detail) = ProviderDisplayDetail::new("balance", "Balance", formatted)
++        .and_then(|row| row.with_section_title(SECTION))
++    {
++        rows.push(detail);
++    }
++    ProviderFetchResult::new(usage, "web")
++        .with_display_details(rows)
++        .with_account_identity(org_id.to_string())
++}
++
++fn missing_credential() -> ProviderError {
++    ProviderError::BrowserSignInRequired {
++        message: MISSING_CREDENTIAL.into(),
++        sign_in_url: SIGN_IN_URL.into(),
++    }
++}
++
++fn format_changed() -> ProviderError {
++    ProviderError::Parse(FORMAT_CHANGED.into())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn parses_profile_and_balance_snapshot() {
++        let profile_json: Value = serde_json::from_str(
++            r#"{
++                "status_code": 200,
++                "message": "success",
++                "data": {
++                    "id": 1001,
++                    "name": "Test User",
++                    "email": "user@example.com",
++                    "personal_organization": {"organization_id": 2002},
++                    "default_organization": {"organization_id": 2002, "permission_level": 6}
++                }
++            }"#,
++        )
++        .unwrap();
++        let balance_json: Value = serde_json::from_str(
++            r#"{
++                "status_code": 200,
++                "message": "success",
++                "data": {
++                    "payment_model": "credits",
++                    "billing_info": {
++                        "balance": "1.2345678900",
++                        "recurring": null
++                    }
++                }
++            }"#,
++        )
++        .unwrap();
++
++        let profile = parse_profile(&profile_json).unwrap();
++        assert_eq!(profile.org_id, Some(2002));
++        assert_eq!(profile.email.as_deref(), Some("user@example.com"));
++
++        let balance = parse_balance(&balance_json).unwrap();
++        assert!((balance.amount_usd - 1.23456789).abs() < 1e-9);
++
++        let result = build_result(2002, &profile, &balance);
++        assert_eq!(
++            result.usage.primary.reset_description.as_deref(),
++            Some("$1.23")
++        );
++        assert_eq!(
++            result.usage.account_email.as_deref(),
++            Some("user@example.com")
++        );
++        assert_eq!(result.display_details.len(), 1);
++        assert_eq!(result.display_details[0].value(), "$1.23");
++    }
++
++    #[test]
++    fn falls_back_to_organization_list_default_entry() {
++        let orgs_json: Value = serde_json::from_str(
++            r#"{
++                "status_code": 200,
++                "data": {
++                    "results": [
++                        {"id": 111, "default": false},
++                        {"id": 222, "default": true}
++                    ]
++                }
++            }"#,
++        )
++        .unwrap();
++        assert_eq!(parse_default_org_id(&orgs_json).unwrap(), 222);
++    }
++
++    #[test]
++    fn rejects_malformed_balance_payload() {
++        let bad: Value = serde_json::from_str(r#"{"data": {"billing_info": {}}}"#).unwrap();
++        assert!(parse_balance(&bad).is_err());
++    }
++}
+diff --git a/rust/providers/src/providers/dispatch.rs b/rust/providers/src/providers/dispatch.rs
+index 6c15c8966d09..1d53c752e3b9 100644
+--- a/rust/providers/src/providers/dispatch.rs
++++ b/rust/providers/src/providers/dispatch.rs
+@@ -13,6 +13,7 @@ use crate::providers::ChatboxProvider;
+ use crate::providers::ClaudePlatformProvider;
+ use crate::providers::ClawRouterProvider;
+ use crate::providers::CosmicProvider;
++use crate::providers::DeployPortalProvider;
+ use crate::providers::ExaProvider;
+ use crate::providers::FalProvider;
+ use crate::providers::FloraProvider;
+@@ -182,6 +183,7 @@ pub fn instantiate(id: ProviderId) -> Box<dyn Provider> {
+         ProviderId::OpenDesign => Box::new(OpenDesignProvider::new()),
+         ProviderId::GoogleDeveloper => Box::new(GoogleDeveloperProvider::new()),
+         ProviderId::TokenHarbor => Box::new(TokenHarborProvider::new()),
++        ProviderId::DeployPortal => Box::new(DeployPortalProvider::new()),
+     }
+ }
+ 
+@@ -312,7 +314,8 @@ pub fn cost_cli_extension_for(id: ProviderId) -> Option<&'static dyn CostCliExte
+         | ProviderId::Tripo
+         | ProviderId::OpenDesign
+         | ProviderId::GoogleDeveloper
+-        | ProviderId::TokenHarbor => None,
++        | ProviderId::TokenHarbor
++        | ProviderId::DeployPortal => None,
+     }
+ }
+ 
+diff --git a/rust/providers/src/providers/mod.rs b/rust/providers/src/providers/mod.rs
+index 68fdb2f7fa0f..2fba344fbea5 100755
+--- a/rust/providers/src/providers/mod.rs
++++ b/rust/providers/src/providers/mod.rs
+@@ -7,6 +7,7 @@
+ 
+ pub mod chart;
+ pub mod codebuddy;
++pub mod deployportal;
+ pub mod dispatch;
+ #[cfg(test)]
+ mod dispatch_tests;
+@@ -85,6 +86,7 @@ pub use cursor::CursorProvider;
+ pub use deepgram::DeepgramProvider;
+ pub use deepinfra::DeepInfraProvider;
+ pub use deepseek::DeepSeekProvider;
++pub use deployportal::DeployPortalProvider;
+ pub use devin::DevinProvider;
+ pub use devpass::DevPassProvider;
+ pub use doubao::DoubaoProvider;
+diff --git a/rust/providers/src/providers/provider_registry_snapshot.txt b/rust/providers/src/providers/provider_registry_snapshot.txt
+index 20647d533fa9..2cf4e365336b 100644
+--- a/rust/providers/src/providers/provider_registry_snapshot.txt
++++ b/rust/providers/src/providers/provider_registry_snapshot.txt
+@@ -482,3 +482,7 @@ TokenHarbor cli=tokenharbor display="Token Harbor" cookie=Some("tokenharbor.ai")
+   map=["token-harbor", "tokenharbor"]
+   metadata=ProviderMetadata { id: TokenHarbor, display_name: "Token Harbor", session_label: "Weekly", weekly_label: "Free", supports_opus: false, supports_credits: false, default_enabled: false, is_primary: false, dashboard_url: Some("https://tokenharbor.ai/dashboard"), status_page_url: None, tertiary_label_key: None }
+   sources=[Auto, OAuth, Web] oauth=false web=true cli=false
++DeployPortal cli=deployportal display="Deploy Portal" cookie=Some("ajax-portal.deploy.com") color=#2563EB deprecated=false blocking=None
++  map=["deploy", "deploy-portal", "deployportal"]
++  metadata=ProviderMetadata { id: DeployPortal, display_name: "Deploy Portal", session_label: "Balance", weekly_label: "Balance", supports_opus: false, supports_credits: false, default_enabled: false, is_primary: false, dashboard_url: Some("https://portal.deploy.com"), status_page_url: None, tertiary_label_key: None }
++  sources=[Auto, Web] oauth=false web=true cli=false
+diff --git a/rust/src/core/provider/id.rs b/rust/src/core/provider/id.rs
+index ea4ced134440..9c68e535681c 100755
+--- a/rust/src/core/provider/id.rs
++++ b/rust/src/core/provider/id.rs
+@@ -144,6 +144,7 @@ pub enum ProviderId {
+     OpenDesign,
+     GoogleDeveloper,
+     TokenHarbor,
++    DeployPortal,
+ }
+ 
+ impl ProviderId {
+@@ -904,7 +905,8 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn balance_detail_ids_are_declared_only_by_nous_lithosai_trustedrouter_siliconflow_and_tripo() {
++    fn balance_detail_ids_are_declared_only_by_nous_lithosai_trustedrouter_siliconflow_tripo_and_deployportal()
++     {
+         assert_eq!(
+             ProviderId::Nous.balance_display_detail_ids(),
+             &["total-usable", "top-up-credits"]
+@@ -922,12 +924,17 @@ mod tests {
+             &["balance"]
+         );
+         assert_eq!(ProviderId::Tripo.balance_display_detail_ids(), &["balance"]);
++        assert_eq!(
++            ProviderId::DeployPortal.balance_display_detail_ids(),
++            &["balance"]
++        );
+         for &id in ProviderId::all() {
+             if id != ProviderId::Nous
+                 && id != ProviderId::LithosAI
+                 && id != ProviderId::TrustedRouter
+                 && id != ProviderId::SiliconFlow
+                 && id != ProviderId::Tripo
++                && id != ProviderId::DeployPortal
+             {
+                 assert!(id.balance_display_detail_ids().is_empty(), "{id:?}");
+             }
+@@ -945,10 +952,11 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn only_deepseek_is_balance_only() {
++    fn only_deepseek_and_deployportal_are_balance_only() {
+         assert!(ProviderId::DeepSeek.is_balance_only());
++        assert!(ProviderId::DeployPortal.is_balance_only());
+         for &id in ProviderId::all() {
+-            if id != ProviderId::DeepSeek {
++            if id != ProviderId::DeepSeek && id != ProviderId::DeployPortal {
+                 assert!(!id.is_balance_only(), "{id:?}");
+             }
+         }
+diff --git a/rust/src/core/provider/pace_dispatch.rs b/rust/src/core/provider/pace_dispatch.rs
+index 04670ebd511d..a0de86271180 100644
+--- a/rust/src/core/provider/pace_dispatch.rs
++++ b/rust/src/core/provider/pace_dispatch.rs
+@@ -133,7 +133,8 @@ pub fn pace_capability(id: ProviderId) -> ProviderPaceCapability {
+         | ProviderId::Tripo
+         | ProviderId::OpenDesign
+         | ProviderId::GoogleDeveloper
+-        | ProviderId::TokenHarbor => ProviderPaceCapability::UNSUPPORTED,
++        | ProviderId::TokenHarbor
++        | ProviderId::DeployPortal => ProviderPaceCapability::UNSUPPORTED,
+     }
+ }
+ 
+@@ -263,7 +264,8 @@ pub fn limit_reset_policy(id: ProviderId) -> ProviderLimitResetPolicy {
+         | ProviderId::Tripo
+         | ProviderId::OpenDesign
+         | ProviderId::GoogleDeveloper
+-        | ProviderId::TokenHarbor => ProviderLimitResetPolicy::DEFAULT,
++        | ProviderId::TokenHarbor
++        | ProviderId::DeployPortal => ProviderLimitResetPolicy::DEFAULT,
+     }
+ }
+ 
+diff --git a/rust/src/core/provider/spec.rs b/rust/src/core/provider/spec.rs
+index 23de8e3e7c49..55195e3b00d8 100644
+--- a/rust/src/core/provider/spec.rs
++++ b/rust/src/core/provider/spec.rs
+@@ -219,11 +219,11 @@ const fn spec(
+     }
+ }
+ 
+-const COUNT: usize = 121;
++const COUNT: usize = 122;
+ 
+ pub(crate) static ALL: [ProviderId; COUNT] = {
+     // Indexing SPECS by discriminant relies on rows following declaration order.
+-    assert!(P::TokenHarbor as usize + 1 == COUNT);
++    assert!(P::DeployPortal as usize + 1 == COUNT);
+     let mut ids = [P::Codex; COUNT];
+     let mut i = 0;
+     while i < COUNT {
+@@ -928,4 +928,13 @@ pub(crate) static SPECS: [ProviderSpec; COUNT] = [
+         .cookie_sources(&["auto", "manual", "off"])
+         .aliases(&["token-harbor"])
+         .parse_aliases(&["token harbor"]),
++    spec(P::DeployPortal, "deployportal", "Deploy Portal", "#2563EB")
++        .labels("Balance", "Balance")
++        .cookie("ajax-portal.deploy.com")
++        .balance_only()
++        .balance_details(&["balance"])
++        .dashboard("https://portal.deploy.com")
++        .cookie_sources(&["auto", "manual", "off"])
++        .aliases(&["deploy-portal", "deploy"])
++        .parse_aliases(&["deploy portal"]),
+ ];
+diff --git a/rust/src/core/token_accounts.rs b/rust/src/core/token_accounts.rs
+index cd1802e27adf..d678b78facf7 100755
+--- a/rust/src/core/token_accounts.rs
++++ b/rust/src/core/token_accounts.rs
+@@ -396,7 +396,8 @@ impl TokenAccountSupport {
+             | ProviderId::Tripo
+             | ProviderId::OpenDesign
+             | ProviderId::GoogleDeveloper
+-            | ProviderId::TokenHarbor => None,
++            | ProviderId::TokenHarbor
++            | ProviderId::DeployPortal => None,
+         }
+     }
+ 
